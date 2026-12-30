@@ -16,6 +16,39 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
   // Notícia atualizada e notícia nova, com selos e versão anterior.
   await expect(page.getByText('Atualizada às 12h20').first()).toBeVisible();
   await expect(page.getByText('Nova · 12h05').first()).toBeVisible();
+  // DIAGNÓSTICO TEMPORÁRIO
+  await page.getByRole('button', { name: 'Só novas/atualizadas' }).scrollIntoViewIfNeeded();
+  for (let i = 0; i < 3; i++) {
+    console.log(
+      'DIAG',
+      JSON.stringify(
+        await page.evaluate(() => {
+          const g = document.querySelector('.filtro-noticias')!;
+          const bs = [...g.children].map((c) => {
+            const r = c.getBoundingClientRect();
+            return [c.textContent, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+          });
+          const r = g.lastElementChild!.getBoundingClientRect();
+          const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          const cs = getComputedStyle(g);
+          return {
+            y: scrollY,
+            h: innerHeight,
+            doc: document.documentElement.scrollHeight,
+            bs,
+            no: e?.outerHTML.slice(0, 120),
+            disp: cs.display,
+            wrap: cs.flexWrap,
+            fontes: [...document.fonts]
+              .filter((f) => f.status === 'loaded')
+              .map((f) => f.family)
+              .join(','),
+          };
+        }),
+      ),
+    );
+    await page.waitForTimeout(300);
+  }
   await page.getByRole('button', { name: 'Só novas/atualizadas' }).click();
   await expect(page.locator('.radar-editorias .item-compacto, .card-noticia')).toHaveCount(2);
   await page.getByRole('button', { name: 'Todas' }).click();
