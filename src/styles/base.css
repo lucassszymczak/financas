@@ -177,15 +177,17 @@ label {
 /* ---------- Estrutura ---------- */
 .app {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
+  /* Coluna flex: quem cresce é sempre o conteúdo. Com grade de 2 linhas, até 1020 px o .topo vira
+     display: contents e a faixa das taxas passava a ser a linha que estica (o "vazio azul"). */
+  display: flex;
+  flex-direction: column;
   padding-bottom: calc(64px + env(safe-area-inset-bottom));
 }
 .so-desktop {
   display: none;
 }
 .conteudo {
+  flex: 1 0 auto;
   min-width: 0;
   width: 100%;
   max-width: 1280px;

@@ -348,3 +348,17 @@ test('menu superior, busca do topo, setores e fita', async ({ page }, info) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('.fita-item.sel')).toHaveCount(0);
 });
+
+test('celular: a faixa das taxas não estica em telas curtas (Renda fixa)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await carregarExemplo(page);
+  const altura = async (rota: string) => {
+    await page.goto(rota);
+    await expect(page.locator('.taxas-faixa')).toBeVisible();
+    return (await page.locator('.taxas-faixa').boundingBox())!.height;
+  };
+  const hoje = await altura('./#/hoje');
+  const rendaFixa = await altura('./#/renda-fixa');
+  expect(rendaFixa).toBe(hoje);
+  expect(hoje).toBeLessThan(100);
+});
