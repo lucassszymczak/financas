@@ -3814,6 +3814,19 @@ td > .ativo-icone {
 .kpi-limite {
   border-color: var(--acento);
 }
+/* O conteúdo do indicador nunca alarga a coluna: com duas edições no dia, o Brent ("US$ 105,21 /barril",
+   minigráfico e selo de horário) passava da metade da tela de 375 px e o celular reduzia a página. */
+.kpi > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.kpi .selo {
+  max-width: 100%;
+  white-space: normal;
+}
+.kpi .spark {
+  max-width: 100%;
+}
 
 /* Muitos itens pequenos em sequência: um painel só, com linhas separadas por filete. Cada item
    desenha o filete de cima e sobe 1 px, para o primeiro ficar escondido sob a borda do painel. */

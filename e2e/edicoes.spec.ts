@@ -16,39 +16,9 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
   // Notícia atualizada e notícia nova, com selos e versão anterior.
   await expect(page.getByText('Atualizada às 12h20').first()).toBeVisible();
   await expect(page.getByText('Nova · 12h05').first()).toBeVisible();
-  // DIAGNÓSTICO TEMPORÁRIO
-  await page.getByRole('button', { name: 'Só novas/atualizadas' }).scrollIntoViewIfNeeded();
-  for (let i = 0; i < 3; i++) {
-    console.log(
-      'DIAG',
-      JSON.stringify(
-        await page.evaluate(() => {
-          const g = document.querySelector('.filtro-noticias')!;
-          const bs = [...g.children].map((c) => {
-            const r = c.getBoundingClientRect();
-            return [c.textContent, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
-          });
-          const r = g.lastElementChild!.getBoundingClientRect();
-          const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          const cs = getComputedStyle(g);
-          return {
-            y: scrollY,
-            h: innerHeight,
-            doc: document.documentElement.scrollHeight,
-            bs,
-            no: e?.outerHTML.slice(0, 120),
-            disp: cs.display,
-            wrap: cs.flexWrap,
-            fontes: [...document.fonts]
-              .filter((f) => f.status === 'loaded')
-              .map((f) => f.family)
-              .join(','),
-          };
-        }),
-      ),
-    );
-    await page.waitForTimeout(300);
-  }
+  // Com os minigráficos e selos de horário, nenhum indicador alarga a página (no celular, o navegador
+  // reduziria a tela inteira para caber).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.getByRole('button', { name: 'Só novas/atualizadas' }).click();
   await expect(page.locator('.radar-editorias .item-compacto, .card-noticia')).toHaveCount(2);
   await page.getByRole('button', { name: 'Todas' }).click();
@@ -60,11 +30,15 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
   await page.locator('.kpi', { hasText: 'Dólar' }).click();
   const grafico = page.locator('.modal .grafico');
   await expect(grafico).toBeVisible();
-  await grafico.focus();
-  await page.keyboard.press('End');
   const dica = page.locator('.modal .dica-grafico');
-  await expect(dica).toContainText('intradiário 12h24');
-  await expect(dica).toContainText('R$ 5,12');
+  // O foco rola a página e o gráfico reposiciona o cursor pela última posição do toque; se isso cair
+  // depois do End, a dica some. Repete foco + End até a dica ficar (quem usa teclado não esbarra nisso).
+  await expect(async () => {
+    await grafico.focus();
+    await page.keyboard.press('End');
+    await expect(dica).toContainText('intradiário 12h24', { timeout: 1000 });
+    await expect(dica).toContainText('R$ 5,12', { timeout: 1000 });
+  }).toPass();
   await page.keyboard.press('ArrowLeft');
   await expect(dica).toContainText('R$');
   await expect(page.locator('.modal [aria-live="polite"]').last()).toContainText('Dólar');
