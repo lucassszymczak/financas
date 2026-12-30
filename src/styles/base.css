@@ -3636,3 +3636,144 @@ td > .ativo-icone {
 .vc-rodape p {
   margin: 0 0;
 }
+
+/* ---------- Tela Hoje: a Abertura (o número primeiro) ---------- */
+.abertura {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.abertura-edicao {
+  margin: 0 0 var(--e-1);
+  font-size: var(--t-rotulo);
+  line-height: var(--a-rotulo);
+  color: var(--texto-mudo);
+}
+.abertura-numero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-1);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.abertura-rotulo {
+  font-size: var(--t-rotulo);
+  line-height: var(--a-rotulo);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto);
+}
+.abertura-linha {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-1);
+  max-width: 100%;
+}
+.abertura-valor {
+  font-size: var(--t-numero);
+  line-height: var(--a-numero);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.abertura-prefixo,
+.abertura-unidade {
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+  color: var(--texto-mudo);
+  white-space: nowrap;
+}
+/* Quando a unidade desce para a linha da variação, a cópia de medida sai do fluxo (sem ocupar espaço). */
+.abertura-unidade.invisivel {
+  position: absolute;
+  visibility: hidden;
+}
+.abertura-var {
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+}
+.abertura-unidade-abaixo {
+  color: var(--texto-mudo);
+}
+.abertura-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1);
+}
+.abertura-selos:empty {
+  display: none;
+}
+.abertura-frase {
+  margin-top: var(--e-3);
+  font-family: var(--fonte-titulo);
+  font-size: var(--t-titulo);
+  line-height: var(--a-titulo);
+  font-weight: 600;
+  color: var(--texto);
+}
+/* 32 px entre a frase e os indicadores (no celular, o espaço entre seções é 24). */
+@media (max-width: 1020px) {
+  .tela-hoje > .abertura {
+    margin-bottom: var(--e-1);
+  }
+}
+
+/* Indicadores: cartões da mesma linha com a mesma altura e as variações alinhadas (subgrid). */
+.tela-hoje .kpis {
+  grid-auto-rows: auto;
+}
+.tela-hoje .kpi {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: var(--e-1);
+  padding: var(--e-2);
+}
+.tela-hoje .kpi-nome {
+  white-space: normal;
+  align-items: flex-start;
+}
+.tela-hoje .kpi-nome-txt {
+  overflow: visible;
+}
+.tela-hoje .kpi-unidade {
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+}
+.tela-hoje .kpi .var {
+  font-size: var(--t-rotulo);
+  line-height: var(--a-rotulo);
+}
+.tela-hoje .kpi-rodape:empty {
+  display: none;
+}
+@media (min-width: 1021px) {
+  .tela-hoje .kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* O termômetro agora abre as Leituras do dia: linha do mesmo painel, sem caixa própria. */
+.painel-leituras .termometro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  padding: 0 0 var(--e-2);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--borda);
+  box-shadow: none;
+}
+.painel-leituras .termometro h3 {
+  font-family: var(--fonte-ui);
+}

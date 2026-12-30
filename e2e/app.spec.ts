@@ -30,35 +30,57 @@ async function carregarExemplo(page: Page) {
 
 test('boas-vindas, exemplo e tela Hoje', async ({ page }) => {
   await carregarExemplo(page);
-  await expect(page.getByRole('heading', { name: 'Termômetro', exact: true })).toBeVisible();
+  // Abertura: edição, IBOVESPA, o número em 72 px (sem casas acima de 10.000), a variação e a frase do dia como h1.
+  const abertura = page.locator('.abertura');
+  await expect(abertura.locator('.abertura-edicao')).toHaveText('Edição de 16/10/2026');
+  await expect(abertura.locator('.abertura-rotulo')).toHaveText('Ibovespa');
+  await expect(abertura.locator('.abertura-valor')).toHaveText('204.324');
+  await expect(abertura.getByRole('button', { name: /Ibovespa: 204\.324,26 pts/ })).toBeVisible();
+  await expect(abertura.locator('.abertura-var')).toContainText('1,06% no dia');
+  await expect(abertura.locator('.abertura-var')).toContainText('ref. 15/10');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cautela aqui, alívio lá fora');
+  expect(await abertura.locator('.abertura-valor').evaluate((e) => getComputedStyle(e).fontSize)).toBe('72px');
+  // Na Hoje não há migalha: a Abertura faz o papel do cabeçalho. O Ibovespa não se repete nos cartões.
+  await expect(page.locator('.migalha')).toHaveCount(0);
+  await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(0);
+  // O termômetro inteiro abre as Leituras do dia.
+  await expect(page.locator('.painel-leituras').getByRole('heading', { name: 'Termômetro', exact: true })).toBeVisible();
   // Identidade Oracle Capital: assinatura no topo, títulos em Source Serif 4, texto em Source Sans 3, cantos retos.
   await expect(page.getByRole('link', { name: 'Oracle Capital · Radar de Investimentos: ir para Hoje' })).toBeVisible();
   const estilo = await page.evaluate(() => ({
-    titulo: getComputedStyle(document.querySelector('.migalha h1')!).fontFamily,
+    titulo: getComputedStyle(document.querySelector('.abertura-frase')!).fontFamily,
+    numero: getComputedStyle(document.querySelector('.abertura-valor')!).fontFamily,
     texto: getComputedStyle(document.body).fontFamily,
     faixa: getComputedStyle(document.querySelector('.topo')!).backgroundColor,
-    cantos: getComputedStyle(document.querySelector('.termometro')!).borderRadius,
+    cantos: getComputedStyle(document.querySelector('.kpi')!).borderRadius,
   }));
   expect(estilo.titulo).toContain('Source Serif 4');
   expect(estilo.texto).toContain('Source Sans 3');
+  expect(estilo.numero).toContain('Source Sans 3');
   expect(estilo.cantos).toBe('0px');
-  // Leituras em destaque logo depois do termômetro, antes de alertas, KPIs e notícias.
+  // Ordem: Abertura, indicadores, alertas, Leituras do dia (com o termômetro), notícias.
   const painel = page.locator('.painel-leituras');
   await expect(painel.getByRole('heading', { name: 'Leituras do dia' })).toBeVisible();
   await expect(painel.getByRole('link', { name: /No campo/ })).toHaveAttribute('href', '#/clima');
   await expect(painel.getByRole('link', { name: /Guarapuava/ })).toBeVisible();
   const ordem = await page.evaluate(() =>
-    ['.termometro', '.painel-leituras', '.kpis', '.lista-cards'].map(
+    ['.abertura', '.kpis', '.alertas', '.painel-leituras', '.lista-cards'].map(
       (s) => document.querySelector(s)!.getBoundingClientRect().top,
     ),
   );
   expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
   // Logo e título da página aparecem inteiros (sem reticências), também no celular.
   const cortados = await page.evaluate(
-    () => [...document.querySelectorAll('.logo, .migalha h1, .migalha-ref')].filter((e) => e.scrollWidth > e.clientWidth).length,
+    () =>
+      [...document.querySelectorAll('.logo, .abertura-frase, .abertura-edicao, .abertura-valor')].filter(
+        (e) => e.scrollWidth > e.clientWidth,
+      ).length,
   );
   expect(cortados).toBe(0);
-  await expect(page.locator('.migalha h1')).toHaveText('Radar de 16/10');
+  // As outras telas mantêm a migalha com o título.
+  await page.goto('./#/mercado');
+  await expect(page.locator('.migalha h1')).toBeVisible();
+  await page.goto('./#/hoje');
   // Fita: começa pelos principais (Ibovespa) e tem o seletor com setores e categorias.
   await expect(page.locator('.fita-item').first()).toContainText('IBOV');
   await expect(page.getByLabel('O que mostrar na fita')).toHaveValue('principais');
@@ -361,4 +383,55 @@ test('celular: a faixa das taxas não estica em telas curtas (Renda fixa)', asyn
   const rendaFixa = await altura('./#/renda-fixa');
   expect(rendaFixa).toBe(hoje);
   expect(hoje).toBeLessThan(100);
+});
+
+test('Hoje no celular: número, variação, frase e 2 indicadores sem rolar; o número abre o histórico', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await carregarExemplo(page);
+  const visivel = async (sel: string) => {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    const nav = (await page.locator('nav.inferior').boundingBox())!;
+    return b.y >= 0 && b.y + b.height <= nav.y;
+  };
+  for (const sel of ['.abertura-valor', '.abertura-var', '.abertura-frase', '.kpi >> nth=0', '.kpi >> nth=1'])
+    expect(await visivel(sel), sel).toBe(true);
+  // Um único elemento de 72 px na tela.
+  const grandes = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('body *')].filter(
+        (e) => getComputedStyle(e).fontSize === '72px' && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3),
+      ).length,
+  );
+  expect(grandes).toBe(1);
+  await page.locator('.abertura-numero').click();
+  await expect(page.getByRole('dialog')).toContainText('Ibovespa');
+});
+
+test('Hoje em 320 px: o número cabe sem encolher; sem espaço, a unidade desce para a linha da variação', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await carregarExemplo(page);
+  expect(await page.locator('.abertura-valor').evaluate((e) => getComputedStyle(e).fontSize)).toBe('72px');
+  // Em 320 px "204.324 pontos" ainda cabe na mesma linha.
+  await expect(page.locator('.abertura-linha .abertura-unidade')).toBeVisible();
+  await semRolagemHorizontal(page);
+  // Mais estreito do que isso, a unidade desce para a linha da variação e o número continua em 72 px.
+  await page.addStyleTag({ content: '.abertura-numero { max-width: 250px; }' });
+  await expect(page.locator('.abertura-var')).toContainText('pontos ·');
+  await expect(page.locator('.abertura-linha .abertura-unidade')).toBeHidden();
+  expect(await page.locator('.abertura-valor').evaluate((e) => getComputedStyle(e).fontSize)).toBe('72px');
+  await semRolagemHorizontal(page);
+});
+
+test('Configurações: o número que abre a tela Hoje pode ser outro indicador', async ({ page }) => {
+  await carregarExemplo(page);
+  await page.goto('./#/config');
+  const campo = page.getByLabel('Número que abre a tela Hoje');
+  await expect(campo).toHaveValue('IBOV');
+  await campo.selectOption('USDBRL');
+  await page.goto('./#/hoje');
+  await expect(page.locator('.abertura-rotulo')).toHaveText('Dólar comercial');
+  await expect(page.locator('.abertura-valor')).toHaveText('5,087');
+  // O Ibovespa volta para os cartões; o dólar sai deles.
+  await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(1);
+  await expect(page.locator('.kpi', { hasText: 'Dólar comercial' })).toHaveCount(0);
 });

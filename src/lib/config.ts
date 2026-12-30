@@ -10,6 +10,8 @@ export type Config = {
   tema: Tema;
   /** Logos de empresas e bandeiras ao lado dos ativos. */
   mostrarLogos: boolean;
+  /** Id do indicador cujo número abre a tela Hoje (Ibovespa por padrão). */
+  numeroAbertura: string;
   watchlist: GrupoWatch[];
   limites: Limite[];
   /** Quando a configuração mudou pela última vez (a sincronização fica com a mais nova). */
@@ -149,6 +151,7 @@ export const CONFIG_PADRAO: Config = {
   corDestaque: COR_PADRAO,
   tema: 'sistema',
   mostrarLogos: true,
+  numeroAbertura: 'IBOV',
   watchlist: WATCHLIST_PADRAO,
   limites: LIMITES_PADRAO,
   versaoLista: VERSAO_LISTA,
@@ -168,6 +171,9 @@ export function normalizarConfig(c: unknown): Config {
         : COR_PADRAO,
     tema,
     mostrarLogos: o.mostrarLogos !== false,
+    // Configs, backups e sincronizações anteriores a este campo abrem com o Ibovespa.
+    numeroAbertura:
+      typeof o.numeroAbertura === 'string' && o.numeroAbertura.trim() ? o.numeroAbertura.trim() : CONFIG_PADRAO.numeroAbertura,
     watchlist: Array.isArray(o.watchlist) ? migrarLista(o.watchlist, o.versaoLista ?? 1) : WATCHLIST_PADRAO,
     limites: Array.isArray(o.limites) ? o.limites : LIMITES_PADRAO,
     ...(typeof o.atualizadaEm === 'string' ? { atualizadaEm: o.atualizadaEm } : {}),

@@ -129,7 +129,8 @@ export function App() {
             </button>
           </div>
         )}
-        {!semDados && (
+        {/* Na tela Hoje a Abertura faz o papel do cabeçalho (data da edição e h1). */}
+        {!semDados && aba !== 'hoje' && (
           <div className="migalha">
             <div>
               <div className="migalha-caminho">{cab.caminho}</div>

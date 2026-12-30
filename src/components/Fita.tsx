@@ -51,24 +51,27 @@ export function LinhaTaxas({ radar, filtro, setFiltro }: { radar: Radar; filtro:
   const t = radar.taxas_referencia;
   const opcoes = useMemo(() => opcoesFita(radar), [radar]);
   const grupos = (['Geral', 'Setores', 'FIIs', 'Outros'] as const).map((g) => [g, opcoes.filter((o) => o.grupo === g)] as const);
-  const taxa = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${numero(v, 2)}%`);
+  // Taxa sem valor some da linha (em vez de "—"); sem nenhuma, fica só o seletor da fita.
+  const pinos: [string, number][] = [];
+  for (const [nome, v] of [
+    ['SELIC', t?.selic_meta],
+    ['CDI', t?.cdi_anual],
+    ['IPCA 12M', t?.ipca_12m],
+  ] as const)
+    if (typeof v === 'number' && Number.isFinite(v)) pinos.push([nome, v]);
   return (
     <div className="taxas-faixa">
       <div className="taxas-linha">
-        <dl className="taxas-pinos num" aria-label="Taxas de referência">
-          <div>
-            <dt>SELIC</dt>
-            <dd>{taxa(t?.selic_meta)}</dd>
-          </div>
-          <div>
-            <dt>CDI</dt>
-            <dd>{taxa(t?.cdi_anual)}</dd>
-          </div>
-          <div>
-            <dt>IPCA 12M</dt>
-            <dd>{taxa(t?.ipca_12m)}</dd>
-          </div>
-        </dl>
+        {pinos.length > 0 && (
+          <dl className="taxas-pinos num" aria-label="Taxas de referência">
+            {pinos.map(([nome, v]) => (
+              <div key={nome}>
+                <dt>{nome}</dt>
+                <dd>{`${numero(v, 2)}%`}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <label className="fita-filtro">
           <span>Fita:</span>
           <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="O que mostrar na fita">

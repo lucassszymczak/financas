@@ -32,6 +32,16 @@ function mover<T>(lista: T[], i: number, delta: number): T[] {
 
 function Aparencia({ config, salvar }: { config: Config; salvar: (c: Config) => void }) {
   const [nome, setNome] = useState(config.nomeApp);
+  const { atual } = useEstado();
+  // Indicadores da edição aberta marcados como KPI; o escolhido continua na lista mesmo se sumir da edição.
+  const opcoes = useMemo(() => {
+    const kpis = atual
+      ? [...atual.radar.cotacoes, ...atual.radar.agro].filter((c) => c.kpi).map((c) => ({ id: c.id, nome: c.nome }))
+      : [];
+    if (!kpis.some((k) => k.id === config.numeroAbertura))
+      kpis.unshift({ id: config.numeroAbertura, nome: config.numeroAbertura === 'IBOV' ? 'Ibovespa' : config.numeroAbertura });
+    return kpis;
+  }, [atual, config.numeroAbertura]);
   return (
     <div className="cartao calc">
       <div className="grade-campos">
@@ -66,6 +76,20 @@ function Aparencia({ config, salvar }: { config: Config; salvar: (c: Config) => 
             <option value="sistema">Igual ao do aparelho</option>
             <option value="escuro">Escuro (homebroker)</option>
             <option value="claro">Claro (institucional)</option>
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor="cfg-abertura">Número que abre a tela Hoje</label>
+          <select
+            id="cfg-abertura"
+            value={config.numeroAbertura}
+            onChange={(e) => salvar({ ...config, numeroAbertura: e.target.value })}
+          >
+            {opcoes.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nome}
+              </option>
+            ))}
           </select>
         </div>
         <div className="campo">
