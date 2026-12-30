@@ -3058,6 +3058,27 @@ td > .ativo-icone {
   box-shadow: none;
 }
 
+/* Exceção à escala de 4 tamanhos, pedida para o ticker: mais baixo e com letra menor, como na versão
+   anterior à Parte 1 (códigos, variações, seletor e taxas em 12 px; valores em 13 px). */
+.taxas-faixa {
+  height: 40px;
+  font-size: 12px; /* fora da grade: exceção do ticker */
+  line-height: var(--a-rotulo);
+}
+.fita-filtro select {
+  font-size: 12px; /* fora da grade: exceção do ticker */
+}
+.taxas-pinos dt {
+  font-size: 11px; /* fora da grade: exceção do ticker */
+}
+.fita {
+  font-size: var(--t-rotulo);
+}
+.fita-cod,
+.fita-var {
+  font-size: 12px; /* fora da grade: exceção do ticker */
+}
+
 /* Dica dos gráficos (uPlot + conteúdo próprio) */
 .grafico-caixa {
   position: relative;

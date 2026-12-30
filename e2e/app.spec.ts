@@ -498,10 +498,10 @@ test('fundo: Papel no claro e Guilhochê no escuro, parado ao rolar; tema fixado
 test('vidro: fita fixa no topo, menu ☰ inteiro e nada de vidro dentro de vidro', async ({ page }, info) => {
   const celular = info.project.name === 'celular';
   await carregarExemplo(page);
-  // Um bloco só de taxas e fita, com 48 px, dentro do topo fixo, logo abaixo do menu, em todas as telas.
+  // Um bloco só de taxas e fita, com 40 px (exceção do ticker), dentro do topo fixo, logo abaixo do menu, em todas as telas.
   const faixa = page.locator('.topo .taxas-faixa');
   await expect(faixa).toHaveCount(1);
-  expect((await faixa.boundingBox())!.height).toBe(48);
+  expect((await faixa.boundingBox())!.height).toBe(40);
   for (const rota of ['./#/hoje', './#/mercado']) {
     await page.goto(rota);
     await page.mouse.wheel(0, 800);
