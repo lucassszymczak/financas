@@ -131,7 +131,7 @@ export function Grafico({
     const yIntra =
       intra && ultimoFech ? datas.map((d) => (d === intra.x ? intra.y : d === ultimoFech.x ? ultimoFech.y : null)) : null;
     const texto = cor('--texto-mudo', el);
-    const grade = cor('--borda', el);
+    const grade = cor('--filete', el);
     const atualizar = (u: uPlot) => {
       const idx = u.cursor.idx;
       if (idx === null || idx === undefined || u.cursor.left === undefined || u.cursor.left < 0) {

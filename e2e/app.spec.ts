@@ -513,3 +513,43 @@ test('vidro: fita no lugar certo, topo do celular ganha vidro ao rolar, menu ☰
   expect(menu.y + menu.height).toBeGreaterThanOrEqual(tela.height - 1);
   expect(menu.width).toBe(tela.width);
 });
+
+test('pop-ups em vidro 3 sobre o véu; campos com borda de 3:1 e foco visível', async ({ page }) => {
+  await carregarExemplo(page);
+  await page.getByRole('button', { name: /Datafolha: empate técnico/ }).click();
+  const popup = page.getByRole('dialog');
+  await expect(popup).toBeVisible();
+  const estilo = await page.evaluate(() => {
+    const fundo = getComputedStyle(document.querySelector('.modal-fundo')!);
+    const modal = document.querySelector('.modal')!;
+    const cs = getComputedStyle(modal);
+    return {
+      veu: fundo.backgroundColor,
+      desfoque: fundo.backdropFilter,
+      vidroProprio: cs.backdropFilter,
+      canto: cs.borderRadius,
+      titulo: getComputedStyle(modal.querySelector('h2')!).fontSize,
+    };
+  });
+  expect(estilo.veu).toBe('rgba(11, 20, 38, 0.48)');
+  expect(estilo.desfoque).toBe('blur(8px)');
+  expect(estilo.vidroProprio).toBe('none');
+  expect(estilo.canto).toBe('4px');
+  expect(estilo.titulo).toBe('28px');
+  const secao = popup.getByRole('heading', { name: 'Por que aconteceu' });
+  await expect(secao).toHaveCSS('font-size', '16px');
+  await expect(secao).toHaveCSS('font-weight', '600');
+  await page.keyboard.press('Escape');
+
+  // Campos: fundo opaco, borda --borda-campo e contorno de 2 px no foco pelo teclado.
+  await page.goto('./#/config');
+  const campo = page.getByLabel('Nome do app');
+  const borda = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--borda-campo').trim());
+  await expect(campo).toHaveCSS('border-top-color', borda === '#737b8c' ? 'rgb(115, 123, 140)' : 'rgb(125, 139, 171)');
+  // Foco pelo teclado: Tab a partir do elemento anterior até chegar ao campo.
+  await campo.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveCSS('outline-width', '2px');
+});

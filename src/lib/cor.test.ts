@@ -68,11 +68,14 @@ describe('contraste WCAG AA (4,5:1) nos dois temas', () => {
   it.each(PARES_ESCURO)('dark: %s sobre %s', (a, b) => {
     expect(contraste(t.dark[a]!, t.dark[b]!)).toBeGreaterThanOrEqual(4.5);
   });
-  it('faixa do topo: texto e altas/baixas legíveis sobre o navy', () => {
-    for (const c of ['#ffffff', '#d9dee8', '#a9c2ff', '#f5b27a']) {
-      expect(contraste(c, '#14213d')).toBeGreaterThanOrEqual(4.5);
-      expect(contraste(c, '#0b1426')).toBeGreaterThanOrEqual(4.5);
-    }
+  it('borda de campos e seletores com 3:1 sobre os equivalentes opacos e o fundo', () => {
+    for (const tema of ['light', 'dark'] as const)
+      for (const f of [...VIDROS, 'fundo'])
+        expect(contraste(t[tema]['borda-campo']!, t[tema][f]!), `${tema} ${f}`).toBeGreaterThanOrEqual(3);
+  });
+  it('a faixa navy do topo saiu: não sobram tokens --nav', () => {
+    const css = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
+    expect(css).not.toMatch(/--nav(-[\w-]+)?:/);
   });
 });
 

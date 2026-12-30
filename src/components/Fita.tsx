@@ -149,8 +149,14 @@ export function Fita({ radar, filtro }: { radar: Radar; filtro: string }) {
     return () => ro.disconnect();
   }, [itens, repeticoes]);
 
-  // Trocar o filtro volta ao início e segura um instante.
+  // Trocar o filtro volta ao início e segura um instante. Ao montar não: no celular o bloco muda de
+  // lugar (e remonta) ao entrar e sair da tela Hoje, e o selo "Você está no controle" apareceria sozinho.
+  const montada = useRef(false);
   useEffect(() => {
+    if (!montada.current) {
+      montada.current = true;
+      return;
+    }
     estado.current = { ...estado.current, x: 0, vel: 0, retomaEm: performance.now() + 800 };
     aplicar();
   }, [filtro]);

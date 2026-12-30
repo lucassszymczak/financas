@@ -23,6 +23,8 @@
   --vidro-1-solido: #eef1f5;
   --vidro-2-solido: #f9fafb;
   --vidro-3-solido: #f8f9fc;
+  /* Borda de campos e seletores: 3:1 sobre os equivalentes opacos e o fundo. */
+  --borda-campo: #737b8c;
   /* Durante a migração para o vidro, superfícies e bordas apontam para os equivalentes opacos. */
   --superficie: var(--vidro-1-solido);
   --superficie-2: var(--vidro-3-solido);
@@ -104,6 +106,7 @@
   --vidro-1-solido: #1d2c50;
   --vidro-2-solido: #0e182d;
   --vidro-3-solido: #15223e;
+  --borda-campo: #7d8bab;
   --superficie: var(--vidro-1-solido);
   --superficie-2: var(--vidro-3-solido);
   --borda: var(--filete);
@@ -162,16 +165,8 @@
   --ed-outras: #b9c1cf;
 }
 
-/* Faixa navy do topo (igual nos dois temas), fontes e escala tipográfica do manual. */
+/* Fontes, escala tipográfica, grade de espaços e canto. */
 :root {
-  --nav: #14213d;
-  --nav-2: #0b1426;
-  --nav-line: #2a3a5c;
-  --nav-fg: #ffffff;
-  --nav-muted: #d9dee8;
-  --nav-up: #a9c2ff;
-  --nav-down: #f5b27a;
-  --ouro: #a67c2e;
   --fonte-ui: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;
   --fonte-titulo: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --fonte-codigo: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;

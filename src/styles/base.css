@@ -3910,3 +3910,120 @@ td > .ativo-icone {
     padding: 0 var(--e-3);
   }
 }
+
+/* ==========================================================================
+   Vidro 3: pop-ups, menus, busca, dicas dos gráficos e aviso rápido.
+   Quase opaco, sem desfoque próprio. Pop-ups ficam sobre um véu desfocado.
+   ========================================================================== */
+.modal-fundo,
+.mais-fundo {
+  background: rgb(11 20 38 / 48%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.modal {
+  background: var(--vidro-3);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
+  padding: var(--e-3);
+}
+.modal-cabeca {
+  margin-bottom: var(--e-3);
+}
+.modal h2,
+.modal-titulo h2 {
+  font-size: var(--t-titulo);
+  line-height: var(--a-titulo);
+  margin-bottom: var(--e-1);
+}
+/* Seções do pop-up: título em 16 px (600) e 24 px entre elas. */
+.modal :is(h3, h4) {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--texto);
+  font-family: var(--fonte-ui);
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+  font-weight: 600;
+  margin-top: var(--e-3);
+}
+/* Dentro do pop-up não há vidro: painéis viram áreas abertas com filetes. */
+.modal
+  :is(
+    .cartao,
+    .kpi,
+    .painel-leituras,
+    .visao-cresol,
+    .taxas-faixa,
+    .tabela-rolagem,
+    .limitacoes,
+    .texto-leitura,
+    .grupo,
+    .leitura-destaque,
+    .taxa-kpi,
+    .agenda,
+    .lista-cards,
+    .lista-completa,
+    .bloco-editoria,
+    .dias-clima,
+    .vc-pontos,
+    .setores
+  ) {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--filete);
+}
+.dica-grafico,
+.dica-spark,
+.toast {
+  background: var(--vidro-3);
+  color: var(--texto);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
+  box-shadow: none;
+}
+
+/* Campos e seletores: fundo opaco, borda de 3:1 e foco com contorno de 2 px no destaque. */
+input:not([type='checkbox']):not([type='radio']):not([type='color']),
+select,
+textarea {
+  background: var(--vidro-1-solido);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+/* Os campos sem caixa própria (dentro de outro controle) continuam sem borda. */
+.busca-campo input,
+.fita-filtro select,
+.watch-nome {
+  border: 0;
+  background: none;
+}
+.busca-campo input:focus-visible,
+.fita-filtro select:focus-visible {
+  outline: 0;
+}
+
+/* Botões e alternadores: opacos, canto de 4 px. */
+.btn,
+.alternador,
+.chip-filtro,
+.abas-pilula a {
+  border-radius: var(--raio);
+}
+.alternador {
+  overflow: hidden;
+}
+
+/* Gráficos transparentes sobre o vidro (a grade e os eixos vêm de --filete e --texto-mudo). */
+.grafico,
+.grafico-caixa,
+.grafico .u-wrap {
+  background: none;
+}
