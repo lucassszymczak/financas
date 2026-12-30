@@ -4027,3 +4027,103 @@ textarea:focus-visible {
 .grafico .u-wrap {
   background: none;
 }
+
+/* ==========================================================================
+   Quando o vidro não serve: equivalentes opacos.
+   Sem suporte a backdrop-filter ou com transparência reduzida pedida pelo sistema, cada camada usa
+   a sua cor sólida (os mesmos tons, já medidos para 4,5:1 em cor.test.ts). Com contraste maior,
+   também sai a textura. Em cores forçadas e na impressão, sem fundo e sem vidro.
+   ========================================================================== */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+    --vidro-borda: var(--borda-campo);
+    --filete: var(--borda-campo);
+    --fundo-imagem: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+  body::before,
+  .topo::before {
+    display: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .cartao,
+  .kpi,
+  .painel-leituras,
+  .visao-cresol,
+  .taxas-faixa,
+  .tabela-rolagem,
+  .limitacoes,
+  .texto-leitura,
+  .grupo,
+  .leitura-destaque,
+  .taxa-kpi,
+  .agenda,
+  .lista-cards,
+  .lista-completa,
+  .bloco-editoria,
+  .dias-clima,
+  .vc-pontos,
+  .setores,
+  .modal {
+    background: none;
+    border-color: #999;
+  }
+  .topo,
+  .inferior,
+  .taxas-faixa,
+  .mais-fundo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topo::before {
+    transition: none;
+  }
+}

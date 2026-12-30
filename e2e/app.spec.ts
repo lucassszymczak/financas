@@ -301,6 +301,26 @@ test('funciona sem internet depois de aberto (service worker)', async ({ page, c
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('Datafolha: empate técnico')).toBeVisible();
+  // As duas texturas (Papel no claro, Guilhochê no escuro) vêm do cache e carregam sem internet.
+  for (const [tema, arquivo] of [
+    ['light', 'papel'],
+    ['dark', 'guilhoche'],
+  ]) {
+    await page.emulateMedia({ colorScheme: tema as 'light' | 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
+    const carregou = await page.evaluate(async (nome) => {
+      const fundo = getComputedStyle(document.body, '::before').backgroundImage;
+      const url = [...fundo.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]!).find((u) => u.includes(nome));
+      if (!url) return 'sem url';
+      const img = new Image();
+      img.src = url;
+      return img.decode().then(
+        () => 'ok',
+        () => 'falhou',
+      );
+    }, arquivo);
+    expect(carregou, tema).toBe('ok');
+  }
   await context.setOffline(false);
 });
 
@@ -552,4 +572,63 @@ test('pop-ups em vidro 3 sobre o véu; campos com borda de 3:1 e foco visível',
   await page.keyboard.press('Tab');
   await expect(campo).toBeFocused();
   await expect(campo).toHaveCSS('outline-width', '2px');
+});
+
+test('sem vidro quando o sistema pede: transparência reduzida, contraste maior, cores forçadas, impressão e movimento reduzido', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a emulação de prefers-reduced-transparency usa o protocolo do Chromium');
+  await carregarExemplo(page);
+  const estado = () =>
+    page.evaluate(() => {
+      const kpi = getComputedStyle(document.querySelector('.kpi')!);
+      return {
+        desfoque: kpi.backdropFilter,
+        fundo: kpi.backgroundColor,
+        textura:
+          getComputedStyle(document.body, '::before').display === 'none'
+            ? 'nenhuma'
+            : getComputedStyle(document.body, '::before').backgroundImage,
+        transicao: getComputedStyle(document.querySelector('.topo')!, '::before').transitionDuration,
+      };
+    });
+  const normal = await estado();
+  expect(normal.desfoque).toContain('blur(16px)');
+  expect(normal.fundo).toMatch(/rgba\(.*, 0\.62\)/);
+  expect(normal.transicao).toBe('0.15s');
+
+  const cdp = await page.context().newCDPSession(page);
+  const sistema = (features: { name: string; value: string }[], media = '') =>
+    cdp.send('Emulation.setEmulatedMedia', { media, features });
+
+  // Transparência reduzida: vidro vira o equivalente opaco, sem desfoque; a textura continua.
+  await sistema([{ name: 'prefers-reduced-transparency', value: 'reduce' }]);
+  let s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.fundo).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(s.textura).not.toBe('nenhuma');
+
+  // Contraste maior: opaco e sem textura.
+  await sistema([{ name: 'prefers-contrast', value: 'more' }]);
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.fundo).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(s.textura).toBe('none');
+
+  // Cores forçadas: sem fundo e sem vidro.
+  await sistema([{ name: 'forced-colors', value: 'active' }]);
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.textura).toBe('nenhuma');
+
+  // Impressão: sem fundo e sem vidro.
+  await sistema([], 'print');
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.textura).toBe('nenhuma');
+
+  // Movimento reduzido: o topo troca de estado sem transição.
+  await sistema([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  expect((await estado()).transicao).toBe('0s');
 });

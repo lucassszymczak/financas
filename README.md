@@ -187,6 +187,24 @@ No celular, a barra inferior tem Hoje, Mercado, Agro, Clima e **Mais** (Renda fi
 
 ---
 
+## Visual
+
+O app segue a identidade da Oracle Capital, em dois temas, Claro e Escuro, que acompanham o aparelho ou ficam fixos em **Configurações**.
+
+- **Fundo:** o tema Claro usa a textura *Papel* e o Escuro, o *Guilhochê*. O fundo fica parado ao rolar e funciona sem internet.
+- **Vidro em três camadas:**
+  1. cartões, tabelas, gráficos e a fita;
+  2. topo e barra inferior;
+  3. pop-ups, menus, busca e dicas.
+- **Formas:** cada camada tem borda de 1 px e canto de 4 px, sem sombra nem brilho. Dentro de um cartão, as divisões são filetes, nunca outro cartão.
+- **Texto:** só 4 tamanhos (13, 16, 28 e 72 px). Todos os espaços são múltiplos de 8 px. O número grande de 72 px aparece uma vez, na abertura da tela Hoje.
+- **Cores:** contraste mínimo de 4,5:1 para texto e de 3:1 para bordas de campos, verificado em `src/lib/cor.test.ts`. Alta é azul e baixa é âmbar, nunca verde e vermelho.
+- **Quando o sistema pede:** com transparência reduzida, ou num navegador sem desfoque, o vidro vira cor sólida. Com contraste maior, sai também a textura. Com cores forçadas e na impressão, não há fundo nem vidro. Com movimento reduzido, o topo muda sem transição.
+
+Os tokens (cores, tamanhos, espaços) ficam em `src/styles/tokens.css`. As texturas ficam em `src/assets/fundos/`.
+
+---
+
 ## Para quem for mexer no código
 
 ```bash
