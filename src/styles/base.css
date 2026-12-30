@@ -6,11 +6,23 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Cor de base atrás da textura (também é o que aparece antes de a imagem carregar). */
+  background: var(--fundo);
+}
+/* Fundo com textura: uma camada só, presa à tela (fica parada ao rolar). Sem background-attachment:
+   fixed, que falha no iPhone. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fundo-imagem);
 }
 
 body {
   margin: 0;
-  background: var(--fundo);
+  background: transparent;
   color: var(--texto);
   font-family: var(--fonte-ui);
   font-size: var(--t-texto);
@@ -199,7 +211,8 @@ label {
      display: contents e a faixa das taxas passava a ser a linha que estica (o "vazio azul"). */
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--e-8) + env(safe-area-inset-bottom));
+  /* Espaço da barra inferior: 72 px mais a área segura. */
+  padding-bottom: calc(var(--e-8) + var(--e-1) + env(safe-area-inset-bottom));
 }
 .so-desktop {
   display: none;
@@ -216,21 +229,33 @@ label {
   gap: var(--e-2);
 }
 
-/* ---------- Topo escuro: menu, taxas e fita ---------- */
+/* ---------- Topo: barra de vidro 2 ---------- */
+/* O fundo e o desfoque ficam num ::before: backdrop-filter no próprio .topo prenderia os filhos com
+   position: fixed (o menu ☰ em tela cheia) e anularia o vidro dos menus que abrem de dentro dele. */
 .topo {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--nav);
-  color: var(--nav-fg);
+  color: var(--texto);
   padding-top: env(safe-area-inset-top);
+}
+.topo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--vidro-2);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--vidro-borda);
+  transition: opacity 150ms;
 }
 .menu-barra {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--e-2);
-  height: 60px;
+  height: 64px;
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 max(var(--e-2), env(safe-area-inset-right)) 0 max(var(--e-2), env(safe-area-inset-left));
@@ -240,14 +265,14 @@ label {
   align-items: center;
   gap: var(--e-2);
   flex: none;
-  color: var(--nav-fg);
+  color: var(--texto);
   text-decoration: none;
 }
-.logo svg {
+.logo .simbolo {
   flex: none;
   display: block;
 }
-/* Assinatura da marca: wordmark Source Serif 4 600, caixa-alta, 0,08em; descritor no estilo label. */
+/* Assinatura da marca: wordmark Source Serif 4 600, caixa-alta, 0,08em. */
 .logo-textos {
   display: flex;
   flex-direction: column;
@@ -262,13 +287,9 @@ label {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* O nome do app continua no rótulo do link (leitor de tela); na barra fica só a assinatura. */
 .logo-descritor {
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--nav-muted);
+  display: none;
 }
 .menu-itens {
   display: flex;
@@ -294,20 +315,20 @@ label {
   border-bottom: 2px solid transparent;
   cursor: pointer;
   font: inherit;
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
-  font-weight: 500;
-  color: var(--nav-muted);
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+  font-weight: 600;
+  color: var(--texto-mudo);
   white-space: nowrap;
   text-decoration: none;
   transition: color 0.15s;
 }
 .menu-lnk:hover,
 .menu-it.aberto > .menu-lnk {
-  color: var(--nav-fg);
+  color: var(--texto);
 }
 .menu-lnk.ativo {
-  color: var(--nav-fg);
+  color: var(--texto);
   border-bottom-color: var(--acento);
 }
 .menu-lnk .seta {
@@ -325,11 +346,10 @@ label {
   left: 0;
   z-index: 5;
   min-width: 250px;
-  background: var(--superficie);
+  background: var(--vidro-3);
   color: var(--texto);
-  border: 1px solid var(--borda);
-  border-radius: 0;
-  box-shadow: var(--sombra-menu);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
   padding: var(--e-1);
 }
 .submenu[hidden] {
@@ -352,7 +372,7 @@ label {
   margin: var(--e-1) var(--e-1) var(--e-1);
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--texto-mudo);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -364,28 +384,27 @@ label {
   align-items: center;
   gap: var(--e-2);
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   text-align: left;
   background: none;
   border: 0;
   border-radius: 0;
   padding: var(--e-1) var(--e-1);
   font: inherit;
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
   color: inherit;
   text-decoration: none;
   cursor: pointer;
 }
 .dd-carregar {
   justify-content: flex-start;
-  border-top: 1px solid var(--borda);
-  border-radius: 0;
+  border-top: 1px solid var(--filete);
   margin-top: var(--e-1);
 }
 .submenu a:hover,
 .dd-carregar:hover {
-  background: var(--superficie-2);
+  background: var(--filete);
 }
 .dd-c {
   font-size: var(--t-rotulo);
@@ -395,7 +414,7 @@ label {
 .dd-v {
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
-  font-weight: 500;
+  font-weight: 600;
 }
 .up {
   color: var(--alta);
@@ -406,24 +425,31 @@ label {
 .z {
   color: var(--texto-mudo);
 }
+
+/* Busca: um botão que abre o campo na largura toda do topo. */
 .busca-topo {
-  position: relative;
   flex: none;
-  width: 200px;
+}
+.busca-topo.aberta {
+  position: absolute;
+  inset: var(--e-1) max(var(--e-2), env(safe-area-inset-right)) var(--e-1) max(var(--e-2), env(safe-area-inset-left));
+  z-index: 6;
 }
 .busca-campo {
   display: flex;
   align-items: center;
   gap: var(--e-1);
-  height: 36px;
-  padding: 0 var(--e-2);
-  border-radius: 0;
-  background: var(--nav-2);
-  border: 1px solid var(--nav-line);
-  color: var(--nav-muted);
-  font-weight: 400;
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
+  height: 48px;
+  padding: 0 0 0 var(--e-2);
+  border-radius: var(--raio);
+  background: var(--vidro-1-solido);
+  border: 1px solid var(--texto-mudo);
+  color: var(--texto-mudo);
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+}
+.busca-campo[hidden] {
+  display: none;
 }
 .busca-campo input {
   min-height: 0;
@@ -431,32 +457,43 @@ label {
   background: none;
   border: 0;
   outline: 0;
+  flex: 1;
   width: 100%;
   min-width: 0;
   font: inherit;
-  color: var(--nav-fg);
+  color: var(--texto);
 }
 .busca-campo input::placeholder {
-  color: var(--nav-muted);
+  color: var(--texto-mudo);
 }
 .busca-campo:focus-within {
-  outline: 2px solid var(--acento);
+  outline: 2px solid var(--destaque);
   outline-offset: 1px;
+}
+.busca-fechar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto-mudo);
+  cursor: pointer;
 }
 .busca-resultados {
   position: absolute;
+  left: 0;
   right: 0;
-  top: calc(100% + 10px);
+  top: calc(100% + var(--e-1));
   z-index: 6;
-  width: 340px;
-  max-width: calc(100vw - 32px);
   max-height: 60vh;
   overflow: auto;
-  background: var(--superficie);
+  background: var(--vidro-3);
   color: var(--texto);
-  border: 1px solid var(--borda);
-  border-radius: 0;
-  box-shadow: var(--sombra-menu);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
   padding: var(--e-1);
 }
 .busca-linha {
@@ -477,7 +514,7 @@ label {
 }
 .busca-linha:hover,
 .busca-linha:focus-visible {
-  background: var(--superficie-2);
+  background: var(--filete);
 }
 .busca-linha > span:first-child {
   display: flex;
@@ -502,22 +539,26 @@ label {
   padding: var(--e-1);
   color: var(--texto-mudo);
 }
+/* Botões do topo: 48 px, translúcidos (sem desfoque próprio: nunca vidro dentro de vidro). */
 .icobtn {
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   flex: none;
   display: grid;
   place-items: center;
   padding: 0;
-  border-radius: 0;
-  background: var(--nav-2);
-  border: 1px solid var(--nav-line);
-  color: var(--nav-fg);
+  border-radius: var(--raio);
+  background: var(--vidro-1);
+  border: 1px solid var(--vidro-borda);
+  color: var(--texto);
   font: inherit;
   cursor: pointer;
 }
+.icobtn[hidden] {
+  display: none;
+}
 .icobtn:hover {
-  border-color: var(--nav-muted);
+  border-color: var(--texto-mudo);
 }
 .carregar-topo .so-desktop {
   display: none;
@@ -526,28 +567,48 @@ label {
   display: none;
 }
 
-/* Linha de taxas e filtro da fita */
+/* ---------- Taxas e fita: um bloco só de vidro 1, com 48 px ---------- */
 .taxas-faixa {
-  border-top: 1px solid var(--nav-line);
-}
-.taxas-linha {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-1) var(--e-2);
-  max-width: 1280px;
-  margin: 0 auto;
-  min-height: 48px;
-  padding: var(--e-1) max(var(--e-2), env(safe-area-inset-right)) var(--e-1) max(var(--e-2), env(safe-area-inset-left));
+  align-items: stretch;
+  height: 48px;
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
 }
+.fita-filtro {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 var(--e-2);
+  border-right: 1px solid var(--filete);
+}
+.fita-filtro select {
+  height: 100%;
+  min-height: 0;
+  /* Só a largura do nome escolhido ("Principais ▾"), não a da opção mais longa. */
+  field-sizing: content;
+  max-width: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--t-rotulo);
+  line-height: var(--a-rotulo);
+  font-weight: 700;
+  cursor: pointer;
+}
 .taxas-pinos {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-1) var(--e-2);
+  align-items: center;
+  flex: none;
+  gap: var(--e-2);
   margin: 0;
+  padding: 0 var(--e-2);
+  border-right: 1px solid var(--filete);
 }
 .taxas-pinos div {
   display: flex;
@@ -556,60 +617,29 @@ label {
   white-space: nowrap;
 }
 .taxas-pinos dt {
-  color: var(--nav-muted);
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
-  font-weight: 500;
+  color: var(--texto-mudo);
+  font-weight: 700;
   letter-spacing: 0.06em;
 }
 .taxas-pinos dd {
   margin: 0;
-  color: var(--nav-fg);
+  color: var(--texto);
   font-weight: 600;
 }
-.fita-filtro {
-  display: flex;
-  align-items: center;
-  gap: var(--e-1);
-  flex: none;
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
-  font-weight: 500;
-  color: var(--nav-muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.fita-filtro select {
-  height: 32px;
-  min-height: 0;
-  max-width: 200px;
-  padding: 0 var(--e-1);
-  border-radius: 0;
-  background: var(--nav-2);
-  color: var(--nav-fg);
-  border: 1px solid var(--nav-line);
-  font: inherit;
-  font-size: var(--t-rotulo);
-  line-height: var(--a-rotulo);
-  letter-spacing: 0;
-  text-transform: none;
-  color-scheme: dark;
-}
 
-/* Fita de cotações (de canto a canto) */
+/* Fita de cotações (rola dentro do bloco) */
 .fita {
   display: flex;
-  height: 42px;
-  background: var(--nav-2);
-  border-top: 1px solid var(--nav-line);
-  border-bottom: 1px solid var(--nav-line);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
 }
 .fita-vazia {
   align-items: center;
   justify-content: center;
-  color: var(--nav-muted);
+  color: var(--texto-mudo);
 }
 .fita-vista {
   position: relative;
@@ -642,46 +672,46 @@ label {
   height: 100%;
   padding: 0 var(--e-2);
   border: 0;
-  border-right: 1px solid var(--nav-line);
+  border-right: 1px solid var(--filete);
   background: none;
-  color: var(--nav-fg);
+  color: var(--texto);
   font: inherit;
   cursor: inherit;
   white-space: nowrap;
 }
 .fita-item:hover {
-  background: rgb(255 255 255 / 4%);
+  background: var(--filete);
 }
 .fita-item:focus-visible {
   outline-offset: -3px;
 }
 .fita-item.sel {
-  background: rgb(245 130 32 / 16%);
+  background: var(--filete);
   box-shadow: inset 0 -2px 0 var(--acento);
 }
 .fita-cod {
   font-family: var(--fonte-codigo);
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
   letter-spacing: 0.02em;
 }
 .fita-valor {
-  font-weight: 500;
+  font-weight: 400;
 }
 .fita-var {
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
-  font-weight: 500;
+  font-weight: 600;
 }
 .fita-var.up {
-  color: var(--nav-up);
+  color: var(--alta);
 }
 .fita-var.dn {
-  color: var(--nav-down);
+  color: var(--baixa);
 }
 .fita-var.z {
-  color: var(--nav-muted);
+  color: var(--texto-mudo);
 }
 .fita-selo {
   position: absolute;
@@ -691,12 +721,12 @@ label {
   z-index: 3;
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
-  font-weight: 500;
-  color: var(--nav-fg);
-  background: var(--nav);
-  border: 1px solid var(--nav-line);
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--vidro-3-solido);
+  border: 1px solid var(--filete);
   padding: 0 var(--e-1);
-  border-radius: 0;
+  border-radius: var(--raio);
   opacity: 0;
   transition: opacity 0.2s;
   pointer-events: none;
@@ -769,7 +799,7 @@ label {
   color: var(--fundo);
 }
 
-/* Barra inferior (celular) */
+/* Barra inferior (celular): vidro 2, 72 px mais a área segura, item ativo com filete dourado. */
 .inferior {
   position: fixed;
   left: 0;
@@ -778,8 +808,10 @@ label {
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: var(--superficie);
-  border-top: 1px solid var(--borda);
+  background: var(--vidro-2);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border-top: 1px solid var(--vidro-borda);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .inferior a,
@@ -790,13 +822,11 @@ label {
   justify-content: center;
   gap: 0;
   padding: 0;
-  min-height: 52px;
+  min-height: 72px;
   font: inherit;
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--texto-mudo);
   text-decoration: none;
   background: none;
@@ -805,28 +835,27 @@ label {
 }
 .inferior [aria-current='page'],
 .inferior .ativo {
-  color: var(--navy);
+  color: var(--texto);
   font-weight: 700;
-  box-shadow: inset 0 3px 0 var(--ouro);
+  box-shadow: inset 0 2px 0 var(--acento);
 }
 .mais-fundo {
   position: fixed;
   inset: 0;
   z-index: 25;
-  background: rgb(0 0 0 / 35%);
+  background: rgb(11 20 38 / 48%);
 }
 .menu-mais {
   position: absolute;
-  right: 0.5rem;
-  bottom: calc(var(--e-8) + env(safe-area-inset-bottom));
+  right: var(--e-1);
+  bottom: calc(var(--e-8) + var(--e-1) + env(safe-area-inset-bottom));
   list-style: none;
   margin: 0;
   padding: var(--e-1);
-  background: var(--superficie);
-  border: 1px solid var(--borda);
-  border-radius: 0;
+  background: var(--vidro-3);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
   min-width: 220px;
-  box-shadow: none;
 }
 .menu-mais button {
   display: flex;
@@ -845,33 +874,28 @@ label {
 }
 .menu-mais button:hover,
 .menu-mais [aria-current='page'] {
-  background: var(--destaque-suave);
+  background: var(--filete);
 }
 .menu-mais .menu-mais-carregar {
-  border-top: 1px solid var(--borda);
-  border-radius: 0;
-  color: var(--destaque);
+  border-top: 1px solid var(--filete);
+  color: var(--texto);
   font-weight: 600;
 }
 
-@media (max-width: 1260px) and (min-width: 1021px) {
+/* Computador estreito: menu em 13 px e só o símbolo; a assinatura volta quando sobra espaço. */
+@media (max-width: 1399px) and (min-width: 1021px) {
   .logo-textos {
     display: none;
   }
 }
 @media (max-width: 1260px) {
-  .busca-topo {
-    width: 160px;
-  }
   .menu-lnk {
-    padding: 0 var(--e-1);
-  }
-  .menu-barra {
-    gap: var(--e-2);
+    font-size: var(--t-rotulo);
+    line-height: var(--a-rotulo);
   }
 }
 
-/* Até 1020 px: botão ☰ abre o menu em tela cheia; só a barra fica fixa. */
+/* Até 1020 px: botão ☰ abre o menu em tela cheia. */
 @media (max-width: 1020px) {
   /* Celular: 24 entre seções e alvos de toque de 48 px. */
   .conteudo,
@@ -892,30 +916,29 @@ label {
   select {
     min-height: 48px;
   }
-  .topo {
-    display: contents;
+  .fita-filtro select {
+    min-height: 0;
   }
-  .menu-topo {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: var(--nav);
-    color: var(--nav-fg);
-    padding-top: env(safe-area-inset-top);
-  }
-  .taxas-faixa {
-    background: var(--nav);
-    color: var(--nav-fg);
+  /* Sem rolar, a barra é transparente (símbolo e 4 botões sobre a textura); ao rolar, ganha o vidro 2. */
+  .topo:not(.rolou)::before {
+    opacity: 0;
   }
   .menu-barra {
+    height: 80px;
     gap: var(--e-1);
+  }
+  .logo-textos {
+    display: none;
+  }
+  .busca-topo {
+    margin-left: auto;
   }
   .hamburguer {
     display: grid;
   }
   .menu-itens {
     position: fixed;
-    top: calc(60px + env(safe-area-inset-top));
+    top: calc(80px + env(safe-area-inset-top));
     left: 0;
     right: 0;
     bottom: 0;
@@ -925,7 +948,8 @@ label {
     height: auto;
     gap: 0;
     padding: var(--e-1) max(var(--e-2), env(safe-area-inset-right)) var(--e-3) max(var(--e-2), env(safe-area-inset-left));
-    background: var(--nav);
+    background: var(--vidro-3);
+    border-top: 1px solid var(--vidro-borda);
     overflow: auto;
     overscroll-behavior: contain;
   }
@@ -942,23 +966,21 @@ label {
     justify-content: space-between;
     font-size: var(--t-texto);
     line-height: var(--a-texto);
-    border-bottom: 1px solid var(--nav-line);
+    color: var(--texto);
+    border-bottom: 1px solid var(--filete);
   }
   .menu-lnk.ativo {
-    border-bottom-color: var(--nav-line);
-    color: var(--nav-fg);
-    box-shadow: inset 3px 0 0 var(--ouro);
+    border-bottom-color: var(--filete);
+    box-shadow: inset 2px 0 0 var(--acento);
     padding-left: var(--e-2);
   }
   .submenu,
   .submenu.largo {
     position: static;
     min-width: 0;
-    box-shadow: none;
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: var(--nav-fg);
     padding: var(--e-1) 0 var(--e-1);
     grid-template-columns: 1fr;
   }
@@ -966,53 +988,24 @@ label {
   .dd-carregar {
     min-height: 48px;
   }
-  .submenu a:hover,
-  .dd-carregar:hover {
-    background: var(--nav-2);
-  }
-  .submenu h6,
-  .dd-c {
-    color: var(--nav-muted);
-  }
-  .dd-carregar {
-    border-top-color: var(--nav-line);
-  }
-  .dd-v.up {
-    color: var(--nav-up);
-  }
-  .dd-v.dn {
-    color: var(--nav-down);
-  }
-  .busca-topo {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
   .busca-resultados {
     position: fixed;
-    top: calc(64px + env(safe-area-inset-top));
+    top: calc(80px + env(safe-area-inset-top));
     left: max(var(--e-2), env(safe-area-inset-left));
     right: max(var(--e-2), env(safe-area-inset-right));
-    width: auto;
-    max-width: none;
   }
   body.menu-tela-cheia {
     overflow: hidden;
   }
 }
 
+/* Celular estreito: o bloco da fita fica com o seletor e a fita (as taxas seguem em Renda fixa). */
 @media (max-width: 560px) {
-  .logo-textos {
-    display: none;
-  }
-  .fita-filtro > span {
+  .taxas-pinos {
     display: none;
   }
   .fita-filtro select {
-    max-width: 150px;
-  }
-  .taxas-pinos {
-    gap: 0 var(--e-1);
+    max-width: 120px;
   }
   .migalha h1 {
     font-size: var(--t-titulo);
@@ -3776,4 +3769,374 @@ td > .ativo-icone {
 }
 .painel-leituras .termometro h3 {
   font-family: var(--fonte-ui);
+}
+
+/* ==========================================================================
+   Vidro 1: cartões, tabelas, gráficos e a fita sobre a textura.
+   Borda de 1 px, canto de 4 px, sem sombra e sem a borda superior grossa.
+   Nunca vidro dentro de vidro: dentro de um painel, as divisões são filetes.
+   ========================================================================== */
+.cartao,
+.kpi,
+.painel-leituras,
+.visao-cresol,
+.taxas-faixa,
+.tabela-rolagem,
+.limitacoes,
+.texto-leitura,
+.boas-vindas,
+.grupo,
+.leitura-destaque,
+.taxa-kpi,
+.agenda,
+.lista-cards,
+.lista-completa,
+.bloco-editoria,
+.dias-clima,
+.vc-pontos,
+.setores {
+  background: var(--vidro-1);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
+  box-shadow: none;
+}
+/* A borda superior grossa (dourada ou navy) sai dos painéis. */
+.painel-leituras,
+.visao-cresol,
+.leitura-destaque {
+  border-top: 1px solid var(--vidro-borda);
+}
+.kpi:hover {
+  border-color: var(--texto-mudo);
+}
+.kpi-limite {
+  border-color: var(--acento);
+}
+/* O conteúdo do indicador nunca alarga a coluna: com duas edições no dia, o Brent ("US$ 105,21 /barril",
+   minigráfico e selo de horário) passava da metade da tela de 375 px e o celular reduzia a página. */
+.kpi > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.kpi .selo {
+  max-width: 100%;
+  white-space: normal;
+}
+.kpi .spark {
+  max-width: 100%;
+}
+
+/* Muitos itens pequenos em sequência: um painel só, com linhas separadas por filete. Cada item
+   desenha o filete de cima e sobe 1 px, para o primeiro ficar escondido sob a borda do painel. */
+.lista-cards,
+.lista-completa,
+.dias-clima,
+.vc-pontos,
+.leituras-secao {
+  gap: 0 var(--e-3);
+  overflow: hidden;
+}
+.lista-cards,
+.lista-completa,
+.dias-clima,
+.vc-pontos {
+  padding: 0 var(--e-2);
+}
+.lista-cards > *,
+.lista-completa > *,
+.dias-clima > *,
+.vc-pontos > *,
+.leituras-secao > li,
+.bloco-editoria .card-noticia {
+  margin-top: -1px; /* fora da grade: o filete do 1º item some sob a borda do painel */
+  border-top: 1px solid var(--filete);
+}
+.card-noticia,
+.card-completo,
+.dia-clima,
+.vc-ponto,
+.leituras-secao a {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.card-noticia,
+.card-completo,
+.vc-ponto {
+  padding: var(--e-2) 0;
+}
+.dia-clima {
+  padding: var(--e-2) 0;
+}
+.leituras-secao a {
+  padding: var(--e-2) 0;
+}
+.card-noticia:hover,
+.leituras-secao a:hover {
+  background: none;
+}
+.card-noticia:hover .card-noticia-titulo,
+.leituras-secao a:hover .ls-texto {
+  text-decoration: underline;
+}
+/* Editoria marcada por um filete colorido à esquerda do texto, não por uma caixa. */
+.card-completo,
+.vc-ponto {
+  border-left: 0;
+}
+/* Mapa setorial: painel de vidro com os setores em cores sólidas dentro, como antes. */
+.setores {
+  padding: var(--e-2);
+}
+.setor {
+  border-radius: var(--raio);
+  border-color: var(--filete);
+}
+
+/* Linhas internas das tabelas e listas usam o filete. */
+.tabela th,
+.tabela td,
+.grupo-corpo,
+.linhas li + li,
+.itens-compactos,
+.itens-compactos li + li,
+.det-noticias li,
+.ausentes,
+.card-noticia-detalhe {
+  border-color: var(--filete);
+}
+.tabela thead th {
+  background: var(--vidro-1-solido);
+}
+
+@media (min-width: 1021px) {
+  .menu-barra {
+    padding: 0 var(--e-6);
+  }
+  .lista-cards,
+  .lista-completa,
+  .dias-clima,
+  .vc-pontos {
+    padding: 0 var(--e-3);
+  }
+}
+
+/* ==========================================================================
+   Vidro 3: pop-ups, menus, busca, dicas dos gráficos e aviso rápido.
+   Quase opaco, sem desfoque próprio. Pop-ups ficam sobre um véu desfocado.
+   ========================================================================== */
+.modal-fundo,
+.mais-fundo {
+  background: rgb(11 20 38 / 48%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.modal {
+  background: var(--vidro-3);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
+  padding: var(--e-3);
+}
+.modal-cabeca {
+  margin-bottom: var(--e-3);
+}
+.modal h2,
+.modal-titulo h2 {
+  font-size: var(--t-titulo);
+  line-height: var(--a-titulo);
+  margin-bottom: var(--e-1);
+}
+/* Seções do pop-up: título em 16 px (600) e 24 px entre elas. */
+.modal :is(h3, h4) {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--texto);
+  font-family: var(--fonte-ui);
+  font-size: var(--t-texto);
+  line-height: var(--a-texto);
+  font-weight: 600;
+  margin-top: var(--e-3);
+}
+/* Dentro do pop-up não há vidro: painéis viram áreas abertas com filetes. */
+.modal
+  :is(
+    .cartao,
+    .kpi,
+    .painel-leituras,
+    .visao-cresol,
+    .taxas-faixa,
+    .tabela-rolagem,
+    .limitacoes,
+    .texto-leitura,
+    .grupo,
+    .leitura-destaque,
+    .taxa-kpi,
+    .agenda,
+    .lista-cards,
+    .lista-completa,
+    .bloco-editoria,
+    .dias-clima,
+    .vc-pontos,
+    .setores
+  ) {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--filete);
+}
+.dica-grafico,
+.dica-spark,
+.toast {
+  background: var(--vidro-3);
+  color: var(--texto);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio);
+  box-shadow: none;
+}
+
+/* Campos e seletores: fundo opaco, borda de 3:1 e foco com contorno de 2 px no destaque. */
+input:not([type='checkbox']):not([type='radio']):not([type='color']),
+select,
+textarea {
+  background: var(--vidro-1-solido);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+/* Os campos sem caixa própria (dentro de outro controle) continuam sem borda. */
+.busca-campo input,
+.fita-filtro select,
+.watch-nome {
+  border: 0;
+  background: none;
+}
+.busca-campo input:focus-visible,
+.fita-filtro select:focus-visible {
+  outline: 0;
+}
+
+/* Botões e alternadores: opacos, canto de 4 px. */
+.btn,
+.alternador,
+.chip-filtro,
+.abas-pilula a {
+  border-radius: var(--raio);
+}
+.alternador {
+  overflow: hidden;
+}
+
+/* Gráficos transparentes sobre o vidro (a grade e os eixos vêm de --filete e --texto-mudo). */
+.grafico,
+.grafico-caixa,
+.grafico .u-wrap {
+  background: none;
+}
+
+/* ==========================================================================
+   Quando o vidro não serve: equivalentes opacos.
+   Sem suporte a backdrop-filter ou com transparência reduzida pedida pelo sistema, cada camada usa
+   a sua cor sólida (os mesmos tons, já medidos para 4,5:1 em cor.test.ts). Com contraste maior,
+   também sai a textura. Em cores forçadas e na impressão, sem fundo e sem vidro.
+   ========================================================================== */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  html:root[data-theme] {
+    --vidro-1: var(--vidro-1-solido);
+    --vidro-2: var(--vidro-2-solido);
+    --vidro-3: var(--vidro-3-solido);
+    --vidro-borda: var(--borda-campo);
+    --filete: var(--borda-campo);
+    --fundo-imagem: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+  body::before,
+  .topo::before {
+    display: none;
+  }
+  *,
+  *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .cartao,
+  .kpi,
+  .painel-leituras,
+  .visao-cresol,
+  .taxas-faixa,
+  .tabela-rolagem,
+  .limitacoes,
+  .texto-leitura,
+  .grupo,
+  .leitura-destaque,
+  .taxa-kpi,
+  .agenda,
+  .lista-cards,
+  .lista-completa,
+  .bloco-editoria,
+  .dias-clima,
+  .vc-pontos,
+  .setores,
+  .modal {
+    background: none;
+    border-color: #999;
+  }
+  .topo,
+  .inferior,
+  .taxas-faixa,
+  .mais-fundo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topo::before {
+    transition: none;
+  }
 }

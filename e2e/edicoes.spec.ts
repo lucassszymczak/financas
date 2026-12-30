@@ -16,6 +16,9 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
   // Notícia atualizada e notícia nova, com selos e versão anterior.
   await expect(page.getByText('Atualizada às 12h20').first()).toBeVisible();
   await expect(page.getByText('Nova · 12h05').first()).toBeVisible();
+  // Com os minigráficos e selos de horário, nenhum indicador alarga a página (no celular, o navegador
+  // reduziria a tela inteira para caber).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.getByRole('button', { name: 'Só novas/atualizadas' }).click();
   await expect(page.locator('.radar-editorias .item-compacto, .card-noticia')).toHaveCount(2);
   await page.getByRole('button', { name: 'Todas' }).click();
@@ -27,13 +30,18 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
   await page.locator('.kpi', { hasText: 'Dólar' }).click();
   const grafico = page.locator('.modal .grafico');
   await expect(grafico).toBeVisible();
-  await grafico.focus();
-  await page.keyboard.press('End');
   const dica = page.locator('.modal .dica-grafico');
-  await expect(dica).toContainText('intradiário 12h24');
-  await expect(dica).toContainText('R$ 5,12');
-  await page.keyboard.press('ArrowLeft');
-  await expect(dica).toContainText('R$');
+  // O foco rola a página e o gráfico reposiciona o cursor pela última posição do toque; se isso cair
+  // depois do End, a dica some. Repete foco + End até a dica ficar (quem usa teclado não esbarra nisso).
+  await expect(async () => {
+    await grafico.focus();
+    await page.keyboard.press('End');
+    await expect(dica).toContainText('intradiário 12h24', { timeout: 1000 });
+    await expect(dica).toContainText('R$ 5,12', { timeout: 1000 });
+    await page.keyboard.press('ArrowLeft');
+    await expect(dica).not.toContainText('intradiário', { timeout: 1000 });
+    await expect(dica).toContainText('R$', { timeout: 1000 });
+  }).toPass();
   await expect(page.locator('.modal [aria-live="polite"]').last()).toContainText('Dólar');
   const caixa = (await page.locator('.modal .u-over').boundingBox())!;
   await page.mouse.move(caixa.x + 4, caixa.y + caixa.height / 2);

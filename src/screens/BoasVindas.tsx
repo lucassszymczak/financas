@@ -1,14 +1,14 @@
+import { SimboloOracle } from '../components/MenuSuperior';
 import { BotaoCarregar, useCarregar } from '../components/Carregar';
 
 export function BoasVindas({ nome }: { nome: string }) {
   const { carregarExemplo } = useCarregar();
   return (
     <div className="boas-vindas">
-      {/* Símbolo da Oracle Capital, versão positiva (arquivo do manual da marca). */}
-      <svg className="boas-vindas-icone" width="64" height="64" viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="36" fill="none" stroke="#14213D" strokeWidth="8" />
-        <rect x="10" y="67" width="100" height="8" fill="#A67C2E" />
-      </svg>
+      {/* Símbolo da Oracle Capital: sempre a versão negativa oficial, com o quadrado navy (nunca direto sobre a textura). */}
+      <span className="boas-vindas-icone">
+        <SimboloOracle tamanho={64} />
+      </span>
       <p className="boas-vindas-marca">Oracle Capital</p>
       <h1>{nome}</h1>
       <p>

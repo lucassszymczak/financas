@@ -45,7 +45,7 @@ test('boas-vindas, exemplo e tela Hoje', async ({ page }) => {
   await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(0);
   // O termômetro inteiro abre as Leituras do dia.
   await expect(page.locator('.painel-leituras').getByRole('heading', { name: 'Termômetro', exact: true })).toBeVisible();
-  // Identidade Oracle Capital: assinatura no topo, títulos em Source Serif 4, texto em Source Sans 3, cantos retos.
+  // Identidade Oracle Capital: assinatura no topo, títulos em Source Serif 4, texto em Source Sans 3.
   await expect(page.getByRole('link', { name: 'Oracle Capital · Radar de Investimentos: ir para Hoje' })).toBeVisible();
   const estilo = await page.evaluate(() => ({
     titulo: getComputedStyle(document.querySelector('.abertura-frase')!).fontFamily,
@@ -57,7 +57,8 @@ test('boas-vindas, exemplo e tela Hoje', async ({ page }) => {
   expect(estilo.titulo).toContain('Source Serif 4');
   expect(estilo.texto).toContain('Source Sans 3');
   expect(estilo.numero).toContain('Source Sans 3');
-  expect(estilo.cantos).toBe('0px');
+  // Vidro: canto de 4 px (a exceção do manual para telas); as barras de ponta a ponta seguem retas.
+  expect(estilo.cantos).toBe('4px');
   // Ordem: Abertura, indicadores, alertas, Leituras do dia (com o termômetro), notícias.
   const painel = page.locator('.painel-leituras');
   await expect(painel.getByRole('heading', { name: 'Leituras do dia' })).toBeVisible();
@@ -300,6 +301,26 @@ test('funciona sem internet depois de aberto (service worker)', async ({ page, c
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('Datafolha: empate técnico')).toBeVisible();
+  // As duas texturas (Papel no claro, Guilhochê no escuro) vêm do cache e carregam sem internet.
+  for (const [tema, arquivo] of [
+    ['light', 'papel'],
+    ['dark', 'guilhoche'],
+  ]) {
+    await page.emulateMedia({ colorScheme: tema as 'light' | 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
+    const carregou = await page.evaluate(async (nome) => {
+      const fundo = getComputedStyle(document.body, '::before').backgroundImage;
+      const url = [...fundo.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]!).find((u) => u.includes(nome));
+      if (!url) return 'sem url';
+      const img = new Image();
+      img.src = url;
+      return img.decode().then(
+        () => 'ok',
+        () => 'falhou',
+      );
+    }, arquivo);
+    expect(carregou, tema).toBe('ok');
+  }
   await context.setOffline(false);
 });
 
@@ -348,7 +369,10 @@ test('menu superior, busca do topo, setores e fita', async ({ page }, info) => {
   await semRolagemHorizontal(page);
 
   // Busca do topo: ativos (inclusive do bloco amplo) e setores.
+  // A busca é um botão que abre o campo na largura toda do topo.
+  await page.getByRole('button', { name: 'Buscar ativo ou notícia' }).click();
   const busca = page.getByLabel('Buscar ativo, setor ou notícia');
+  await expect(busca).toBeFocused();
   await busca.fill('financ');
   await expect(page.getByRole('listbox').getByRole('option', { name: /SETOR.*Financeiro/ })).toBeVisible();
   await busca.fill('wege');
@@ -434,4 +458,177 @@ test('Configurações: o número que abre a tela Hoje pode ser outro indicador',
   // O Ibovespa volta para os cartões; o dólar sai deles.
   await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(1);
   await expect(page.locator('.kpi', { hasText: 'Dólar comercial' })).toHaveCount(0);
+});
+
+test('fundo: Papel no claro e Guilhochê no escuro, parado ao rolar; tema fixado não pisca ao abrir', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await carregarExemplo(page);
+  const fundo = () =>
+    page.evaluate(() => {
+      const cs = getComputedStyle(document.body, '::before');
+      return { imagem: cs.backgroundImage, posicao: cs.position, corpo: getComputedStyle(document.body).backgroundColor };
+    });
+  let f = await fundo();
+  expect(f.imagem).toContain('papel');
+  expect(f.posicao).toBe('fixed');
+  expect(f.corpo).toBe('rgba(0, 0, 0, 0)');
+  // Fixa o escuro em Configurações.
+  await page.goto('./#/config');
+  await page.getByLabel('Tema', { exact: true }).selectOption('escuro');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  f = await fundo();
+  expect(f.imagem).toContain('guilhoche');
+  // Ao reabrir com o aparelho no claro, o primeiro tema aplicado (pelo script do index.html, antes do React)
+  // já é o escuro, com a barra do navegador na cor do escuro.
+  await page.addInitScript(() => {
+    const w = window as unknown as { primeiro?: { tema: string; barra: string | null } };
+    new MutationObserver((_, o) => {
+      const tema = document.documentElement.dataset.theme;
+      if (tema && !w.primeiro) {
+        w.primeiro = { tema, barra: document.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null };
+        o.disconnect();
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-theme'] });
+  });
+  await page.reload();
+  const primeiro = await page.evaluate(() => (window as unknown as { primeiro?: unknown }).primeiro);
+  expect(primeiro).toEqual({ tema: 'dark', barra: '#0e1830' });
+});
+
+test('vidro: fita no lugar certo, topo do celular ganha vidro ao rolar, menu ☰ inteiro e nada de vidro dentro de vidro', async ({
+  page,
+}, info) => {
+  const celular = info.project.name === 'celular';
+  await carregarExemplo(page);
+  // Um bloco só de taxas e fita, com 48 px; na Hoje do celular ele vem depois dos indicadores.
+  await expect(page.locator('.taxas-faixa')).toHaveCount(1);
+  expect((await page.locator('.taxas-faixa').boundingBox())!.height).toBe(48);
+  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+  if (celular) expect(await y('.taxas-faixa')).toBeGreaterThan(await y('.kpi'));
+  else expect(await y('.taxas-faixa')).toBeLessThan(await y('.abertura'));
+  await page.goto('./#/mercado');
+  expect(await y('.taxas-faixa')).toBeLessThan(await y('.migalha'));
+  await page.goto('./#/hoje');
+
+  // Nenhum elemento com desfoque dentro de outro com desfoque (o topo usa o ::before).
+  const aninhados = await page.evaluate(() => {
+    const vidro = (e: Element, p?: string) => !['none', ''].includes(getComputedStyle(e, p).backdropFilter);
+    const todos = [...document.querySelectorAll('*')].filter((e) => vidro(e) || vidro(e, '::before'));
+    return todos.filter((e) => todos.some((o) => o !== e && o.contains(e))).length;
+  });
+  expect(aninhados).toBe(0);
+  expect(await page.locator('.topo').evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
+
+  if (!celular) return;
+  // Sem rolar, a barra é transparente; ao rolar, ganha o vidro 2.
+  const opacidade = () => page.locator('.topo').evaluate((e) => getComputedStyle(e, '::before').opacity);
+  await expect.poll(opacidade).toBe('0');
+  await page.mouse.wheel(0, 400);
+  await expect(page.locator('.topo')).toHaveClass(/rolou/);
+  await expect.poll(opacidade).toBe('1');
+  // O menu ☰ abre em tela cheia, até o pé da tela.
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const menu = (await page.locator('#menu-principal').boundingBox())!;
+  const tela = page.viewportSize()!;
+  expect(menu.y + menu.height).toBeGreaterThanOrEqual(tela.height - 1);
+  expect(menu.width).toBe(tela.width);
+});
+
+test('pop-ups em vidro 3 sobre o véu; campos com borda de 3:1 e foco visível', async ({ page }) => {
+  await carregarExemplo(page);
+  await page.getByRole('button', { name: /Datafolha: empate técnico/ }).click();
+  const popup = page.getByRole('dialog');
+  await expect(popup).toBeVisible();
+  const estilo = await page.evaluate(() => {
+    const fundo = getComputedStyle(document.querySelector('.modal-fundo')!);
+    const modal = document.querySelector('.modal')!;
+    const cs = getComputedStyle(modal);
+    return {
+      veu: fundo.backgroundColor,
+      desfoque: fundo.backdropFilter,
+      vidroProprio: cs.backdropFilter,
+      canto: cs.borderRadius,
+      titulo: getComputedStyle(modal.querySelector('h2')!).fontSize,
+    };
+  });
+  expect(estilo.veu).toBe('rgba(11, 20, 38, 0.48)');
+  expect(estilo.desfoque).toBe('blur(8px)');
+  expect(estilo.vidroProprio).toBe('none');
+  expect(estilo.canto).toBe('4px');
+  expect(estilo.titulo).toBe('28px');
+  const secao = popup.getByRole('heading', { name: 'Por que aconteceu' });
+  await expect(secao).toHaveCSS('font-size', '16px');
+  await expect(secao).toHaveCSS('font-weight', '600');
+  await page.keyboard.press('Escape');
+
+  // Campos: fundo opaco, borda --borda-campo e contorno de 2 px no foco pelo teclado.
+  await page.goto('./#/config');
+  const campo = page.getByLabel('Nome do app');
+  const borda = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--borda-campo').trim());
+  await expect(campo).toHaveCSS('border-top-color', borda === '#737b8c' ? 'rgb(115, 123, 140)' : 'rgb(125, 139, 171)');
+  // Foco pelo teclado: Tab a partir do elemento anterior até chegar ao campo.
+  await campo.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveCSS('outline-width', '2px');
+});
+
+test('sem vidro quando o sistema pede: transparência reduzida, contraste maior, cores forçadas, impressão e movimento reduzido', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a emulação de prefers-reduced-transparency usa o protocolo do Chromium');
+  await carregarExemplo(page);
+  const estado = () =>
+    page.evaluate(() => {
+      const kpi = getComputedStyle(document.querySelector('.kpi')!);
+      return {
+        desfoque: kpi.backdropFilter,
+        fundo: kpi.backgroundColor,
+        textura:
+          getComputedStyle(document.body, '::before').display === 'none'
+            ? 'nenhuma'
+            : getComputedStyle(document.body, '::before').backgroundImage,
+        transicao: getComputedStyle(document.querySelector('.topo')!, '::before').transitionDuration,
+      };
+    });
+  const normal = await estado();
+  expect(normal.desfoque).toContain('blur(16px)');
+  expect(normal.fundo).toMatch(/rgba\(.*, 0\.62\)/);
+  expect(normal.transicao).toBe('0.15s');
+
+  const cdp = await page.context().newCDPSession(page);
+  const sistema = (features: { name: string; value: string }[], media = '') =>
+    cdp.send('Emulation.setEmulatedMedia', { media, features });
+
+  // Transparência reduzida: vidro vira o equivalente opaco, sem desfoque; a textura continua.
+  await sistema([{ name: 'prefers-reduced-transparency', value: 'reduce' }]);
+  let s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.fundo).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(s.textura).not.toBe('nenhuma');
+
+  // Contraste maior: opaco e sem textura.
+  await sistema([{ name: 'prefers-contrast', value: 'more' }]);
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.fundo).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(s.textura).toBe('none');
+
+  // Cores forçadas: sem fundo e sem vidro.
+  await sistema([{ name: 'forced-colors', value: 'active' }]);
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.textura).toBe('nenhuma');
+
+  // Impressão: sem fundo e sem vidro.
+  await sistema([], 'print');
+  s = await estado();
+  expect(s.desfoque).toBe('none');
+  expect(s.textura).toBe('nenhuma');
+
+  // Movimento reduzido: o topo troca de estado sem transição.
+  await sistema([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  expect((await estado()).transicao).toBe('0s');
 });

@@ -172,12 +172,14 @@ const Seta = () => (
 );
 
 /**
- * Símbolo da Oracle Capital, versão negativa (para a faixa navy): anel branco atravessado
- * pela régua dourada. Geometria e cores exatas do arquivo do manual da marca; nunca mudar.
+ * Símbolo da Oracle Capital, versão negativa oficial (a mesma de public/icon.svg): anel branco e régua
+ * dourada sobre o quadrado navy. Vale nos dois temas, porque o manual não permite o símbolo direto sobre
+ * imagem. Geometria e cores exatas do arquivo do manual da marca; nunca recolorir nem aplicar efeito.
  */
-export function SimboloOracle({ tamanho = 32 }: { tamanho?: number }) {
+export function SimboloOracle({ tamanho = 48 }: { tamanho?: number }) {
   return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 120 120" aria-hidden="true">
+    <svg className="simbolo" width={tamanho} height={tamanho} viewBox="0 0 120 120" aria-hidden="true">
+      <rect width="120" height="120" fill="#14213D" />
       <circle cx="60" cy="60" r="36" fill="none" stroke="#FFFFFF" strokeWidth="8" />
       <rect x="10" y="67" width="100" height="8" fill="#A67C2E" />
     </svg>
@@ -227,14 +229,49 @@ function Busca({ radar }: { radar: Radar | null }) {
     return () => document.removeEventListener('pointerdown', fora);
   }, [aberta]);
   const mostrar = aberta && termo.trim() !== '';
+  const campo = useRef<HTMLInputElement>(null);
+  // O campo fica escondido atrás de um botão; aberto, ocupa a largura toda do topo.
+  const [campoAberto, setCampoAberto] = useState(false);
+  const fecharCampo = () => {
+    fechar();
+    setCampoAberto(false);
+  };
+  useEffect(() => {
+    if (campoAberto) campo.current?.focus();
+  }, [campoAberto]);
+  useEffect(() => {
+    if (!campoAberto) return;
+    const fora = (e: PointerEvent) => {
+      if (!caixa.current?.contains(e.target as Node)) {
+        setCampoAberto(false);
+        setTermo('');
+      }
+    };
+    document.addEventListener('pointerdown', fora);
+    return () => document.removeEventListener('pointerdown', fora);
+  }, [campoAberto]);
   return (
-    <div className="busca-topo" ref={caixa}>
-      <label className="busca-campo">
+    <div className={`busca-topo${campoAberto ? ' aberta' : ''}`} ref={caixa}>
+      <button
+        type="button"
+        className="icobtn busca-botao"
+        aria-label="Buscar ativo ou notícia"
+        aria-expanded={campoAberto}
+        onClick={() => setCampoAberto(true)}
+        hidden={campoAberto}
+      >
+        <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      </button>
+      <label className="busca-campo" hidden={!campoAberto}>
         <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
           <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
         <input
+          ref={campo}
           type="search"
           value={termo}
           placeholder="Buscar ativo ou notícia"
@@ -247,20 +284,25 @@ function Busca({ radar }: { radar: Radar | null }) {
           }}
           onFocus={() => setAberta(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') fechar();
+            if (e.key === 'Escape') fecharCampo();
             if (e.key === 'Enter') {
               const s = setores[0];
               const a = ativos[0];
               if (s) {
                 ir('mercado', 'setores', s.setor);
-                fechar();
+                fecharCampo();
               } else if (a) {
                 abrir(a.id);
-                fechar();
+                fecharCampo();
               }
             }
           }}
         />
+        <button type="button" className="busca-fechar" aria-label="Fechar busca" onClick={fecharCampo}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
       </label>
       {mostrar && (
         <div className="busca-resultados" role="listbox" aria-label="Resultados da busca">
@@ -275,7 +317,7 @@ function Busca({ radar }: { radar: Radar | null }) {
               aria-selected="false"
               className="busca-linha"
               href={hrefRota('mercado', 'setores', s.setor)}
-              onClick={fechar}
+              onClick={fecharCampo}
             >
               <span>
                 <span className="cod">SETOR</span>
@@ -291,7 +333,7 @@ function Busca({ radar }: { radar: Radar | null }) {
               aria-selected="false"
               className="busca-linha busca-noticia"
               href={hrefRota('noticias', editoriaDe(n))}
-              onClick={fechar}
+              onClick={fecharCampo}
             >
               <span>
                 <span className="nm-noticia">{n.titulo}</span>
@@ -308,7 +350,7 @@ function Busca({ radar }: { radar: Radar | null }) {
               className="busca-linha"
               onClick={() => {
                 abrir(p.id);
-                fechar();
+                fecharCampo();
               }}
             >
               <span className="busca-ativo">
@@ -450,7 +492,7 @@ export function MenuSuperior({
           aria-label={tema === 'escuro' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
           title="Alternar tema"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 1.5a6.5 6.5 0 1 0 0 13z" fill="currentColor" />
             <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
           </svg>
@@ -464,7 +506,7 @@ export function MenuSuperior({
           aria-controls="menu-principal"
           onClick={() => setTelaCheia(!telaCheia)}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
             {telaCheia ? (
               <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             ) : (

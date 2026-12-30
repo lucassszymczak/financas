@@ -9,20 +9,35 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  /* Manual: paper-000 nos cards; fundo da página um tom abaixo para os cards se destacarem */
-  --fundo: #e9edf2;
-  --superficie: #ffffff;
-  /* grid-100 clareado para o texto signal-contra manter 4,5:1 em linhas destacadas */
-  --superficie-2: #f3f5f8;
-  --borda: #d5d9e0;
-  --texto: #1a1f2b;
-  --texto-mudo: #4a5263;
-  /* Manual: signal-favor (alta) e signal-contra (baixa), sempre com ▲/▼ ou sinal ao lado */
-  --alta: #1d4ed8;
-  --baixa: #b45309;
-  --estavel: #4a5263;
+  /* Fundo: textura Papel sobre a cor de base (fica parada; ver body::before em base.css). */
+  --fundo: #d3dae5;
+  --fundo-imagem:
+    radial-gradient(90% 60% at 62% 22%, rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 0%) 100%),
+    url('../assets/fundos/papel.webp') 0 0 / 384px;
+  /* Vidro em três camadas (mais perto do usuário, mais opaco) e os equivalentes opacos. */
+  --vidro-1: rgb(255 255 255 / 62%);
+  --vidro-2: rgb(255 255 255 / 86%);
+  --vidro-3: rgb(250 251 253 / 95%);
+  --vidro-borda: rgb(255 255 255 / 90%);
+  --filete: rgb(20 33 61 / 16%);
+  --vidro-1-solido: #eef1f5;
+  --vidro-2-solido: #f9fafb;
+  --vidro-3-solido: #f8f9fc;
+  /* Borda de campos e seletores: 3:1 sobre os equivalentes opacos e o fundo. */
+  --borda-campo: #737b8c;
+  /* Durante a migração para o vidro, superfícies e bordas apontam para os equivalentes opacos. */
+  --superficie: var(--vidro-1-solido);
+  --superficie-2: var(--vidro-3-solido);
+  --borda: var(--filete);
+  --texto: #14213d;
+  --texto-mudo: #3d4556;
+  /* Alta e baixa um tom mais escuros que o manual, para 4,5:1 sobre o vidro; sempre com ▲/▼ */
+  --alta: #1a44c2;
+  --baixa: #8f4207;
+  --estavel: #3d4556;
   /* Manual: gold-600, só em linhas e formas (3,8:1); texto de acento usa navy-900 */
   --acento: #a67c2e;
+  /* Acento: só linhas e formas (filete do item ativo); texto de acento usa navy-900 */
   --acento-texto: #14213d;
   --navy: #14213d;
   --aviso-fundo: #faeee2;
@@ -76,16 +91,30 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  /* Derivado do navy; fundo um pouco mais claro que os cards para eles se destacarem */
-  --fundo: #1b2843;
-  --superficie: #101b31;
-  --superficie-2: #17243f;
-  --borda: #2a3a5c;
-  --texto: #f2f4f8;
-  --texto-mudo: #b4bdcf;
-  --alta: #93b4ff;
+  /* Fundo: Guilhochê em tamanho real no canto superior direito, sobre um degradê navy. */
+  --fundo: #0e1830;
+  /* Ponto mais claro do fundo escuro: só para o teste de contraste. */
+  --fundo-claro: #22335a;
+  --fundo-imagem:
+    url('../assets/fundos/guilhoche.svg') right top / 1920px 1400px no-repeat,
+    radial-gradient(90% 60% at 70% 12%, #22335a 0%, #0e1830 100%);
+  --vidro-1: rgb(26 40 74 / 62%);
+  --vidro-2: rgb(11 20 38 / 86%);
+  --vidro-3: rgb(20 33 61 / 95%);
+  --vidro-borda: rgb(217 222 232 / 24%);
+  --filete: rgb(217 222 232 / 16%);
+  --vidro-1-solido: #1d2c50;
+  --vidro-2-solido: #0e182d;
+  --vidro-3-solido: #15223e;
+  --borda-campo: #7d8bab;
+  --superficie: var(--vidro-1-solido);
+  --superficie-2: var(--vidro-3-solido);
+  --borda: var(--filete);
+  --texto: #ffffff;
+  --texto-mudo: #d9dee8;
+  --alta: #a9c2ff;
   --baixa: #f2a65e;
-  --estavel: #b4bdcf;
+  --estavel: #d9dee8;
   --acento: #c49a4a;
   --acento-texto: #e3c48a;
   --navy: #d9dee8;
@@ -136,16 +165,8 @@
   --ed-outras: #b9c1cf;
 }
 
-/* Faixa navy do topo (igual nos dois temas), fontes e escala tipográfica do manual. */
+/* Fontes, escala tipográfica, grade de espaços e canto. */
 :root {
-  --nav: #14213d;
-  --nav-2: #0b1426;
-  --nav-line: #2a3a5c;
-  --nav-fg: #ffffff;
-  --nav-muted: #d9dee8;
-  --nav-up: #a9c2ff;
-  --nav-down: #f5b27a;
-  --ouro: #a67c2e;
   --fonte-ui: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;
   --fonte-titulo: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --fonte-codigo: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;
@@ -166,4 +187,6 @@
   --e-4: 32px;
   --e-6: 48px;
   --e-8: 64px;
+  /* Canto de 4 px: a exceção do manual para telas (vidro, campos, botões). Barras de ponta a ponta ficam retas. */
+  --raio: 4px;
 }

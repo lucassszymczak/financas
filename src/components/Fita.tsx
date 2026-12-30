@@ -46,12 +46,15 @@ function ItemFita({ p, copia, parada }: { p: Preco; copia: boolean; parada: bool
   );
 }
 
-/** Linha abaixo do menu: SELIC, CDI e IPCA 12M à esquerda; seletor do que a fita mostra à direita. */
-export function LinhaTaxas({ radar, filtro, setFiltro }: { radar: Radar; filtro: string; setFiltro: (f: string) => void }) {
+/**
+ * Taxas e fita num bloco só (vidro 1, 48 px): o seletor do que a fita mostra, SELIC, CDI e IPCA 12M
+ * (só as que têm valor) e a fita rolando.
+ */
+export function BlocoFita({ radar, filtro, setFiltro }: { radar: Radar; filtro: string; setFiltro: (f: string) => void }) {
   const t = radar.taxas_referencia;
   const opcoes = useMemo(() => opcoesFita(radar), [radar]);
   const grupos = (['Geral', 'Setores', 'FIIs', 'Outros'] as const).map((g) => [g, opcoes.filter((o) => o.grupo === g)] as const);
-  // Taxa sem valor some da linha (em vez de "—"); sem nenhuma, fica só o seletor da fita.
+  // Taxa sem valor some da linha (em vez de "—"); sem nenhuma, ficam só o seletor e a fita.
   const pinos: [string, number][] = [];
   for (const [nome, v] of [
     ['SELIC', t?.selic_meta],
@@ -60,37 +63,35 @@ export function LinhaTaxas({ radar, filtro, setFiltro }: { radar: Radar; filtro:
   ] as const)
     if (typeof v === 'number' && Number.isFinite(v)) pinos.push([nome, v]);
   return (
-    <div className="taxas-faixa">
-      <div className="taxas-linha">
-        {pinos.length > 0 && (
-          <dl className="taxas-pinos num" aria-label="Taxas de referência">
-            {pinos.map(([nome, v]) => (
-              <div key={nome}>
-                <dt>{nome}</dt>
-                <dd>{`${numero(v, 2)}%`}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <label className="fita-filtro">
-          <span>Fita:</span>
-          <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="O que mostrar na fita">
-            {grupos.map(
-              ([g, os]) =>
-                os.length > 0 && (
-                  <optgroup key={g} label={g}>
-                    {os.map((o) => (
-                      <option key={o.valor} value={o.valor}>
-                        {o.nome}
-                      </option>
-                    ))}
-                  </optgroup>
-                ),
-            )}
-          </select>
-        </label>
-      </div>
-    </div>
+    <section className="taxas-faixa" aria-label="Taxas e cotações">
+      <label className="fita-filtro">
+        <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="O que mostrar na fita">
+          {grupos.map(
+            ([g, os]) =>
+              os.length > 0 && (
+                <optgroup key={g} label={g}>
+                  {os.map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.nome}
+                    </option>
+                  ))}
+                </optgroup>
+              ),
+          )}
+        </select>
+      </label>
+      {pinos.length > 0 && (
+        <dl className="taxas-pinos num" aria-label="Taxas de referência">
+          {pinos.map(([nome, v]) => (
+            <div key={nome}>
+              <dt>{nome}</dt>
+              <dd>{`${numero(v, 2)}%`}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <Fita radar={radar} filtro={filtro} />
+    </section>
   );
 }
 
@@ -148,8 +149,14 @@ export function Fita({ radar, filtro }: { radar: Radar; filtro: string }) {
     return () => ro.disconnect();
   }, [itens, repeticoes]);
 
-  // Trocar o filtro volta ao início e segura um instante.
+  // Trocar o filtro volta ao início e segura um instante. Ao montar não: no celular o bloco muda de
+  // lugar (e remonta) ao entrar e sair da tela Hoje, e o selo "Você está no controle" apareceria sozinho.
+  const montada = useRef(false);
   useEffect(() => {
+    if (!montada.current) {
+      montada.current = true;
+      return;
+    }
     estado.current = { ...estado.current, x: 0, vel: 0, retomaEm: performance.now() + 800 };
     aplicar();
   }, [filtro]);
