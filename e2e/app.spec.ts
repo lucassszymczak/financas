@@ -495,19 +495,21 @@ test('fundo: Papel no claro e Guilhochê no escuro, parado ao rolar; tema fixado
   expect(primeiro).toEqual({ tema: 'dark', barra: '#0e1830' });
 });
 
-test('vidro: fita no lugar certo, topo do celular ganha vidro ao rolar, menu ☰ inteiro e nada de vidro dentro de vidro', async ({
-  page,
-}, info) => {
+test('vidro: fita fixa no topo, menu ☰ inteiro e nada de vidro dentro de vidro', async ({ page }, info) => {
   const celular = info.project.name === 'celular';
   await carregarExemplo(page);
-  // Um bloco só de taxas e fita, com 48 px; na Hoje do celular ele vem depois dos indicadores.
-  await expect(page.locator('.taxas-faixa')).toHaveCount(1);
-  expect((await page.locator('.taxas-faixa').boundingBox())!.height).toBe(48);
-  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-  if (celular) expect(await y('.taxas-faixa')).toBeGreaterThan(await y('.kpi'));
-  else expect(await y('.taxas-faixa')).toBeLessThan(await y('.abertura'));
-  await page.goto('./#/mercado');
-  expect(await y('.taxas-faixa')).toBeLessThan(await y('.migalha'));
+  // Um bloco só de taxas e fita, com 48 px, dentro do topo fixo, logo abaixo do menu, em todas as telas.
+  const faixa = page.locator('.topo .taxas-faixa');
+  await expect(faixa).toHaveCount(1);
+  expect((await faixa.boundingBox())!.height).toBe(48);
+  for (const rota of ['./#/hoje', './#/mercado']) {
+    await page.goto(rota);
+    await page.mouse.wheel(0, 800);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    const caixa = (await faixa.boundingBox())!;
+    const barra = (await page.locator('.menu-barra').boundingBox())!;
+    expect(Math.abs(caixa.y - (barra.y + barra.height))).toBeLessThanOrEqual(1);
+  }
   await page.goto('./#/hoje');
 
   // Nenhum elemento com desfoque dentro de outro com desfoque (o topo usa o ::before).
@@ -520,12 +522,6 @@ test('vidro: fita no lugar certo, topo do celular ganha vidro ao rolar, menu ☰
   expect(await page.locator('.topo').evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
 
   if (!celular) return;
-  // Sem rolar, a barra é transparente; ao rolar, ganha o vidro 2.
-  const opacidade = () => page.locator('.topo').evaluate((e) => getComputedStyle(e, '::before').opacity);
-  await expect.poll(opacidade).toBe('0');
-  await page.mouse.wheel(0, 400);
-  await expect(page.locator('.topo')).toHaveClass(/rolou/);
-  await expect.poll(opacidade).toBe('1');
   // O menu ☰ abre em tela cheia, até o pé da tela.
   await page.getByRole('button', { name: 'Abrir menu' }).click();
   const menu = (await page.locator('#menu-principal').boundingBox())!;
@@ -574,7 +570,7 @@ test('pop-ups em vidro 3 sobre o véu; campos com borda de 3:1 e foco visível',
   await expect(campo).toHaveCSS('outline-width', '2px');
 });
 
-test('sem vidro quando o sistema pede: transparência reduzida, contraste maior, cores forçadas, impressão e movimento reduzido', async ({
+test('sem vidro quando o sistema pede: transparência reduzida, contraste maior, cores forçadas e impressão', async ({
   page,
   browserName,
 }) => {
@@ -590,13 +586,11 @@ test('sem vidro quando o sistema pede: transparência reduzida, contraste maior,
           getComputedStyle(document.body, '::before').display === 'none'
             ? 'nenhuma'
             : getComputedStyle(document.body, '::before').backgroundImage,
-        transicao: getComputedStyle(document.querySelector('.topo')!, '::before').transitionDuration,
       };
     });
   const normal = await estado();
   expect(normal.desfoque).toContain('blur(16px)');
   expect(normal.fundo).toMatch(/rgba\(.*, 0\.62\)/);
-  expect(normal.transicao).toBe('0.15s');
 
   const cdp = await page.context().newCDPSession(page);
   const sistema = (features: { name: string; value: string }[], media = '') =>
@@ -627,8 +621,4 @@ test('sem vidro quando o sistema pede: transparência reduzida, contraste maior,
   s = await estado();
   expect(s.desfoque).toBe('none');
   expect(s.textura).toBe('nenhuma');
-
-  // Movimento reduzido: o topo troca de estado sem transição.
-  await sistema([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  expect((await estado()).transicao).toBe('0s');
 });
