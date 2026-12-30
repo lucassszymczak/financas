@@ -38,9 +38,10 @@ test('duas edições no dia: fusão das notícias, intradiário, histórico e di
     await page.keyboard.press('End');
     await expect(dica).toContainText('intradiário 12h24', { timeout: 1000 });
     await expect(dica).toContainText('R$ 5,12', { timeout: 1000 });
+    await page.keyboard.press('ArrowLeft');
+    await expect(dica).not.toContainText('intradiário', { timeout: 1000 });
+    await expect(dica).toContainText('R$', { timeout: 1000 });
   }).toPass();
-  await page.keyboard.press('ArrowLeft');
-  await expect(dica).toContainText('R$');
   await expect(page.locator('.modal [aria-live="polite"]').last()).toContainText('Dólar');
   const caixa = (await page.locator('.modal .u-over').boundingBox())!;
   await page.mouse.move(caixa.x + 4, caixa.y + caixa.height / 2);
