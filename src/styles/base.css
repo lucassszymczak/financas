@@ -248,7 +248,6 @@ label {
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--vidro-borda);
-  transition: opacity 150ms;
 }
 .menu-barra {
   position: relative;
@@ -400,6 +399,7 @@ label {
 .dd-carregar {
   justify-content: flex-start;
   border-top: 1px solid var(--filete);
+  padding: 0 max(var(--e-2), env(safe-area-inset-right)) 0 max(var(--e-2), env(safe-area-inset-left));
   margin-top: var(--e-1);
 }
 .submenu a:hover,
@@ -574,6 +574,10 @@ label {
   height: 48px;
   min-width: 0;
   overflow: hidden;
+  /* Uma linha do próprio topo (vidro 2), abaixo do menu e separada dele por um filete. */
+  max-width: 1280px;
+  margin: 0 auto;
+  border-top: 1px solid var(--filete);
   font-size: var(--t-rotulo);
   line-height: var(--a-rotulo);
 }
@@ -920,9 +924,6 @@ label {
     min-height: 0;
   }
   /* Sem rolar, a barra é transparente (símbolo e 4 botões sobre a textura); ao rolar, ganha o vidro 2. */
-  .topo:not(.rolou)::before {
-    opacity: 0;
-  }
   .menu-barra {
     height: 80px;
     gap: var(--e-1);
@@ -3057,6 +3058,27 @@ td > .ativo-icone {
   box-shadow: none;
 }
 
+/* Exceção à escala de 4 tamanhos, pedida para o ticker: mais baixo e com letra menor, como na versão
+   anterior à Parte 1 (códigos, variações, seletor e taxas em 12 px; valores em 13 px). */
+.taxas-faixa {
+  height: 40px;
+  font-size: 12px; /* fora da grade: exceção do ticker */
+  line-height: var(--a-rotulo);
+}
+.fita-filtro select {
+  font-size: 12px; /* fora da grade: exceção do ticker */
+}
+.taxas-pinos dt {
+  font-size: 11px; /* fora da grade: exceção do ticker */
+}
+.fita {
+  font-size: var(--t-rotulo);
+}
+.fita-cod,
+.fita-var {
+  font-size: 12px; /* fora da grade: exceção do ticker */
+}
+
 /* Dica dos gráficos (uPlot + conteúdo próprio) */
 .grafico-caixa {
   position: relative;
@@ -3780,7 +3802,6 @@ td > .ativo-icone {
 .kpi,
 .painel-leituras,
 .visao-cresol,
-.taxas-faixa,
 .tabela-rolagem,
 .limitacoes,
 .texto-leitura,
@@ -3913,7 +3934,8 @@ td > .ativo-icone {
 }
 
 @media (min-width: 1021px) {
-  .menu-barra {
+  .menu-barra,
+  .taxas-faixa {
     padding: 0 var(--e-6);
   }
   .lista-cards,
@@ -4133,10 +4155,5 @@ textarea:focus-visible {
   .taxas-faixa,
   .mais-fundo {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .topo::before {
-    transition: none;
   }
 }

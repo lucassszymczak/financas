@@ -38,7 +38,7 @@ function ItemFita({ p, copia, parada }: { p: Preco; copia: boolean; parada: bool
       aria-hidden={copia || undefined}
       aria-label={`${p.nome}: ver detalhes`}
     >
-      <AtivoIcone id={p.id} grupo={p.grupo} nome={p.nome} regiao={p.regiao} tamanho={18} />
+      <AtivoIcone id={p.id} grupo={p.grupo} nome={p.nome} regiao={p.regiao} tamanho={16} />
       <span className="fita-cod">{codigo(p)}</span>
       {p.valor !== null && p.valor !== undefined && <span className="fita-valor">{valorComUnidade(p.valor, p.unidade)}</span>}
       <span className={`fita-var ${tom}`}>{v ? `${v.seta} ${v.texto.replace(/^[+−]/, '')}` : '—'}</span>
@@ -149,8 +149,8 @@ export function Fita({ radar, filtro }: { radar: Radar; filtro: string }) {
     return () => ro.disconnect();
   }, [itens, repeticoes]);
 
-  // Trocar o filtro volta ao início e segura um instante. Ao montar não: no celular o bloco muda de
-  // lugar (e remonta) ao entrar e sair da tela Hoje, e o selo "Você está no controle" apareceria sozinho.
+  // Trocar o filtro volta ao início e segura um instante. Ao montar não: o selo "Você está no controle"
+  // apareceria sozinho, sem o usuário ter feito nada.
   const montada = useRef(false);
   useEffect(() => {
     if (!montada.current) {
