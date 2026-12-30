@@ -6,11 +6,23 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Cor de base atrás da textura (também é o que aparece antes de a imagem carregar). */
+  background: var(--fundo);
+}
+/* Fundo com textura: uma camada só, presa à tela (fica parada ao rolar). Sem background-attachment:
+   fixed, que falha no iPhone. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fundo-imagem);
 }
 
 body {
   margin: 0;
-  background: var(--fundo);
+  background: transparent;
   color: var(--texto);
   font-family: var(--fonte-ui);
   font-size: var(--t-texto);

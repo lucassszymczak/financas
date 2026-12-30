@@ -435,3 +435,38 @@ test('Configurações: o número que abre a tela Hoje pode ser outro indicador',
   await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(1);
   await expect(page.locator('.kpi', { hasText: 'Dólar comercial' })).toHaveCount(0);
 });
+
+test('fundo: Papel no claro e Guilhochê no escuro, parado ao rolar; tema fixado não pisca ao abrir', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await carregarExemplo(page);
+  const fundo = () =>
+    page.evaluate(() => {
+      const cs = getComputedStyle(document.body, '::before');
+      return { imagem: cs.backgroundImage, posicao: cs.position, corpo: getComputedStyle(document.body).backgroundColor };
+    });
+  let f = await fundo();
+  expect(f.imagem).toContain('papel');
+  expect(f.posicao).toBe('fixed');
+  expect(f.corpo).toBe('rgba(0, 0, 0, 0)');
+  // Fixa o escuro em Configurações.
+  await page.goto('./#/config');
+  await page.getByLabel('Tema', { exact: true }).selectOption('escuro');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  f = await fundo();
+  expect(f.imagem).toContain('guilhoche');
+  // Ao reabrir com o aparelho no claro, o primeiro tema aplicado (pelo script do index.html, antes do React)
+  // já é o escuro, com a barra do navegador na cor do escuro.
+  await page.addInitScript(() => {
+    const w = window as unknown as { primeiro?: { tema: string; barra: string | null } };
+    new MutationObserver((_, o) => {
+      const tema = document.documentElement.dataset.theme;
+      if (tema && !w.primeiro) {
+        w.primeiro = { tema, barra: document.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null };
+        o.disconnect();
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-theme'] });
+  });
+  await page.reload();
+  const primeiro = await page.evaluate(() => (window as unknown as { primeiro?: unknown }).primeiro);
+  expect(primeiro).toEqual({ tema: 'dark', barra: '#0e1830' });
+});

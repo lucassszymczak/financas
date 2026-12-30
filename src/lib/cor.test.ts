@@ -8,33 +8,36 @@ function tokens(): Record<'light' | 'dark', Record<string, string>> {
   const css = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
   const bloco = (seletor: RegExp) => {
     const corpo = css.match(seletor)?.[1] ?? '';
-    return Object.fromEntries([...corpo.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]));
+    const v: Record<string, string> = Object.fromEntries(
+      [...corpo.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]),
+    );
+    // Apelidos do mesmo bloco (ex.: --superficie: var(--vidro-1-solido)).
+    for (const m of corpo.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\)/g)) if (v[m[2]!]) v[m[1]!] = v[m[2]!]!;
+    return v;
   };
   return { light: bloco(/:root\[data-theme='light'\]\s*\{([^}]*)\}/), dark: bloco(/:root\[data-theme='dark'\]\s*\{([^}]*)\}/) };
 }
 
+/** Equivalentes opacos das três camadas de vidro: tudo o que fica dentro do vidro é testado sobre eles. */
+const VIDROS = ['vidro-1-solido', 'vidro-2-solido', 'vidro-3-solido'];
+const sobreVidros = (texto: string): [string, string][] => VIDROS.map((v): [string, string] => [texto, v]);
+
+/** Texto solto sobre a textura (Abertura e cabeçalho de página): só estes, sobre a base e o ponto mais claro. */
+const SOBRE_FUNDO = ['texto', 'texto-mudo', 'alta', 'baixa', 'acento-texto'];
+
 // [texto, fundo] que aparecem juntos na interface.
 const PARES: [string, string][] = [
-  ['texto', 'fundo'],
-  ['texto', 'superficie'],
-  ['texto', 'superficie-2'],
-  ['texto-mudo', 'fundo'],
-  ['texto-mudo', 'superficie'],
-  ['texto-mudo', 'superficie-2'],
-  ['alta', 'superficie'],
-  ['baixa', 'superficie'],
-  ['alta', 'superficie-2'],
-  ['baixa', 'superficie-2'],
+  ...SOBRE_FUNDO.map((c): [string, string] => [c, 'fundo']),
+  ...['texto', 'texto-mudo', 'alta', 'baixa', 'acento-texto', 'estavel'].flatMap(sobreVidros),
   ['alta', 'positivo-fundo'],
   ['baixa', 'negativo-fundo'],
   ['aviso-texto', 'aviso-fundo'],
   ['info-texto', 'info-fundo'],
   ['perigo-texto', 'perigo-fundo'],
   ['misto-texto', 'misto-fundo'],
-  ['acento-texto', 'superficie'],
   ['destaque-texto', 'destaque'],
   ...['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'n0'].map((n): [string, string] => [`mapa-${n}-texto`, `mapa-${n}`]),
-  // Selo e filete das editorias sobre o fundo, o cartão e a superfície secundária.
+  // Selo e filete das editorias dentro do vidro.
   ...[
     'bancos-cooperativas',
     'mercados',
@@ -46,12 +49,11 @@ const PARES: [string, string][] = [
     'mundo',
     'politica-regulacao',
     'outras',
-  ].flatMap((e): [string, string][] => [
-    [`ed-${e}`, 'fundo'],
-    [`ed-${e}`, 'superficie'],
-    [`ed-${e}`, 'superficie-2'],
-  ]),
+  ].flatMap((e) => sobreVidros(`ed-${e}`)),
 ];
+
+/** No escuro o fundo é um degradê: os textos soltos também passam no ponto mais claro. */
+const PARES_ESCURO: [string, string][] = SOBRE_FUNDO.map((c): [string, string] => [c, 'fundo-claro']);
 
 describe('contraste WCAG AA (4,5:1) nos dois temas', () => {
   const t = tokens();
@@ -63,6 +65,9 @@ describe('contraste WCAG AA (4,5:1) nos dois temas', () => {
       expect(contraste(ca!, cb!)).toBeGreaterThanOrEqual(4.5);
     });
   }
+  it.each(PARES_ESCURO)('dark: %s sobre %s', (a, b) => {
+    expect(contraste(t.dark[a]!, t.dark[b]!)).toBeGreaterThanOrEqual(4.5);
+  });
   it('faixa do topo: texto e altas/baixas legíveis sobre o navy', () => {
     for (const c of ['#ffffff', '#d9dee8', '#a9c2ff', '#f5b27a']) {
       expect(contraste(c, '#14213d')).toBeGreaterThanOrEqual(4.5);
