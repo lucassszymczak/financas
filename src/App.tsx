@@ -3,7 +3,8 @@ import { useEstado } from './state';
 import { ABAS, irPara, useRota, type Rota } from './router';
 import { BotaoCarregar } from './components/Carregar';
 import { MenuSuperior } from './components/MenuSuperior';
-import { Fita, LinhaTaxas } from './components/Fita';
+import { BlocoFita } from './components/Fita';
+import { BlocoFitaCtx, useCelular, useRolou } from './components/LugarFita';
 import { useTemaEfetivo } from './tema';
 import { dataCurta, diaMes } from './lib/formato';
 import { categoria, opcoesFita } from './lib/categorias';
@@ -87,6 +88,8 @@ export function App() {
   const rota = useRota();
   const aba = rota.aba;
   const [tema, alternarTema] = useTemaEfetivo();
+  const celular = useCelular();
+  const rolou = useRolou();
   const [mais, setMais] = useState(false);
   const [filtroSalvo, setFiltroSalvo] = useState(() => lerLocal('radar.fita.filtro', 'principais'));
   const setFiltro = (f: string) => {
@@ -109,13 +112,12 @@ export function App() {
   // Configurações ficam acessíveis mesmo sem dados (para restaurar backup).
   const semDados = !atual && aba !== 'config';
   const cab = tituloRota(rota, atual?.radar ?? null);
+  const blocoFita = atual && !semDados ? <BlocoFita radar={atual.radar} filtro={filtro} setFiltro={setFiltro} /> : null;
 
   return (
     <div className="app">
-      <header className="topo">
+      <header className={`topo${rolou ? ' rolou' : ''}`}>
         <MenuSuperior rota={rota} radar={atual?.radar ?? null} nomeApp={config.nomeApp} tema={tema} alternarTema={alternarTema} />
-        {atual && <LinhaTaxas radar={atual.radar} filtro={filtro} setFiltro={setFiltro} />}
-        {atual && <Fita radar={atual.radar} filtro={filtro} />}
       </header>
 
       <main className="conteudo" id="conteudo">
@@ -129,6 +131,8 @@ export function App() {
             </button>
           </div>
         )}
+        {/* Taxas e fita: abaixo do topo, menos na tela Hoje do celular (lá descem para depois dos indicadores). */}
+        {blocoFita && !(aba === 'hoje' && celular) && blocoFita}
         {/* Na tela Hoje a Abertura faz o papel do cabeçalho (data da edição e h1). */}
         {!semDados && aba !== 'hoje' && (
           <div className="migalha">
@@ -143,7 +147,13 @@ export function App() {
             )}
           </div>
         )}
-        {semDados ? <BoasVindas nome={config.nomeApp} /> : <Tela rota={rota} />}
+        {semDados ? (
+          <BoasVindas nome={config.nomeApp} />
+        ) : (
+          <BlocoFitaCtx.Provider value={aba === 'hoje' && celular ? blocoFita : null}>
+            <Tela rota={rota} />
+          </BlocoFitaCtx.Provider>
+        )}
       </main>
 
       <nav className="inferior" aria-label="Seções">

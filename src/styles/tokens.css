@@ -192,4 +192,6 @@
   --e-4: 32px;
   --e-6: 48px;
   --e-8: 64px;
+  /* Canto de 4 px: a exceção do manual para telas (vidro, campos, botões). Barras de ponta a ponta ficam retas. */
+  --raio: 4px;
 }

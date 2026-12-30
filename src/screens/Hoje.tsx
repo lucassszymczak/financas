@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useRadar, type Edicao } from '../state';
 import type { Preco, Radar } from '../schema/radar';
 import { Abertura } from '../components/Abertura';
+import { useBlocoFita } from '../components/LugarFita';
 import { escolherAbertura } from '../lib/abertura';
 import { filtrarNoticias, noticiasDoPeriodo, type FiltroNoticias, type NoticiaListada } from '../lib/noticias';
 import { RadarPorEditoria, SeloFusao } from '../components/NoticiasEditoria';
@@ -246,12 +247,16 @@ export function Hoje() {
   const { radar, config } = useRadar();
   const alertas = useMemo(() => calcularAlertas(radar, config.limites), [radar, config.limites]);
   const abertura = escolherAbertura(radar, config.numeroAbertura);
+  const blocoFita = useBlocoFita();
 
   return (
     <div className="tela tela-hoje">
       <Abertura radar={radar} item={abertura} />
 
       <Kpis abertura={abertura} />
+
+      {/* No celular, a fita desce para cá (no computador e nas outras telas fica abaixo do topo). */}
+      {blocoFita}
 
       {radar.edicao.exemplo && (
         <p className="aviso-exemplo" role="note">

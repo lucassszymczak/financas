@@ -45,7 +45,7 @@ test('boas-vindas, exemplo e tela Hoje', async ({ page }) => {
   await expect(page.locator('.kpi', { hasText: 'Ibovespa' })).toHaveCount(0);
   // O termômetro inteiro abre as Leituras do dia.
   await expect(page.locator('.painel-leituras').getByRole('heading', { name: 'Termômetro', exact: true })).toBeVisible();
-  // Identidade Oracle Capital: assinatura no topo, títulos em Source Serif 4, texto em Source Sans 3, cantos retos.
+  // Identidade Oracle Capital: assinatura no topo, títulos em Source Serif 4, texto em Source Sans 3.
   await expect(page.getByRole('link', { name: 'Oracle Capital · Radar de Investimentos: ir para Hoje' })).toBeVisible();
   const estilo = await page.evaluate(() => ({
     titulo: getComputedStyle(document.querySelector('.abertura-frase')!).fontFamily,
@@ -57,7 +57,8 @@ test('boas-vindas, exemplo e tela Hoje', async ({ page }) => {
   expect(estilo.titulo).toContain('Source Serif 4');
   expect(estilo.texto).toContain('Source Sans 3');
   expect(estilo.numero).toContain('Source Sans 3');
-  expect(estilo.cantos).toBe('0px');
+  // Vidro: canto de 4 px (a exceção do manual para telas); as barras de ponta a ponta seguem retas.
+  expect(estilo.cantos).toBe('4px');
   // Ordem: Abertura, indicadores, alertas, Leituras do dia (com o termômetro), notícias.
   const painel = page.locator('.painel-leituras');
   await expect(painel.getByRole('heading', { name: 'Leituras do dia' })).toBeVisible();
@@ -348,7 +349,10 @@ test('menu superior, busca do topo, setores e fita', async ({ page }, info) => {
   await semRolagemHorizontal(page);
 
   // Busca do topo: ativos (inclusive do bloco amplo) e setores.
+  // A busca é um botão que abre o campo na largura toda do topo.
+  await page.getByRole('button', { name: 'Buscar ativo ou notícia' }).click();
   const busca = page.getByLabel('Buscar ativo, setor ou notícia');
+  await expect(busca).toBeFocused();
   await busca.fill('financ');
   await expect(page.getByRole('listbox').getByRole('option', { name: /SETOR.*Financeiro/ })).toBeVisible();
   await busca.fill('wege');
@@ -469,4 +473,43 @@ test('fundo: Papel no claro e Guilhochê no escuro, parado ao rolar; tema fixado
   await page.reload();
   const primeiro = await page.evaluate(() => (window as unknown as { primeiro?: unknown }).primeiro);
   expect(primeiro).toEqual({ tema: 'dark', barra: '#0e1830' });
+});
+
+test('vidro: fita no lugar certo, topo do celular ganha vidro ao rolar, menu ☰ inteiro e nada de vidro dentro de vidro', async ({
+  page,
+}, info) => {
+  const celular = info.project.name === 'celular';
+  await carregarExemplo(page);
+  // Um bloco só de taxas e fita, com 48 px; na Hoje do celular ele vem depois dos indicadores.
+  await expect(page.locator('.taxas-faixa')).toHaveCount(1);
+  expect((await page.locator('.taxas-faixa').boundingBox())!.height).toBe(48);
+  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+  if (celular) expect(await y('.taxas-faixa')).toBeGreaterThan(await y('.kpi'));
+  else expect(await y('.taxas-faixa')).toBeLessThan(await y('.abertura'));
+  await page.goto('./#/mercado');
+  expect(await y('.taxas-faixa')).toBeLessThan(await y('.migalha'));
+  await page.goto('./#/hoje');
+
+  // Nenhum elemento com desfoque dentro de outro com desfoque (o topo usa o ::before).
+  const aninhados = await page.evaluate(() => {
+    const vidro = (e: Element, p?: string) => !['none', ''].includes(getComputedStyle(e, p).backdropFilter);
+    const todos = [...document.querySelectorAll('*')].filter((e) => vidro(e) || vidro(e, '::before'));
+    return todos.filter((e) => todos.some((o) => o !== e && o.contains(e))).length;
+  });
+  expect(aninhados).toBe(0);
+  expect(await page.locator('.topo').evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
+
+  if (!celular) return;
+  // Sem rolar, a barra é transparente; ao rolar, ganha o vidro 2.
+  const opacidade = () => page.locator('.topo').evaluate((e) => getComputedStyle(e, '::before').opacity);
+  await expect.poll(opacidade).toBe('0');
+  await page.mouse.wheel(0, 400);
+  await expect(page.locator('.topo')).toHaveClass(/rolou/);
+  await expect.poll(opacidade).toBe('1');
+  // O menu ☰ abre em tela cheia, até o pé da tela.
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const menu = (await page.locator('#menu-principal').boundingBox())!;
+  const tela = page.viewportSize()!;
+  expect(menu.y + menu.height).toBeGreaterThanOrEqual(tela.height - 1);
+  expect(menu.width).toBe(tela.width);
 });
