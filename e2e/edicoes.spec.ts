@@ -61,7 +61,8 @@ test('logos e bandeiras: ícones ao lado dos ativos e opção para esconder', as
     'alt',
     'Estados Unidos',
   );
-  await expect(page.locator('.kpi', { hasText: 'Ibovespa' }).locator('img.ativo-bandeira')).toHaveAttribute('alt', 'Brasil');
+  // O Ibovespa abre a tela (Abertura) e não se repete nos cartões; o DI segue com a bandeira do Brasil.
+  await expect(page.locator('.kpi', { hasText: 'DI jan/29' }).locator('img.ativo-bandeira')).toHaveAttribute('alt', 'Brasil');
   // Logos das ações (PETR3/PETR4 → PETR.png; código novo EMBJ com o logo da Embraer).
   await page.goto('./#/mercado');
   await page.getByRole('button', { name: '☰ Lista' }).click();

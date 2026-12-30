@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useRadar, type Edicao } from '../state';
-import type { Radar } from '../schema/radar';
+import type { Preco, Radar } from '../schema/radar';
+import { Abertura } from '../components/Abertura';
+import { escolherAbertura } from '../lib/abertura';
 import { filtrarNoticias, noticiasDoPeriodo, type FiltroNoticias, type NoticiaListada } from '../lib/noticias';
 import { RadarPorEditoria, SeloFusao } from '../components/NoticiasEditoria';
 import { CartaoVisaoCresol } from '../components/VisaoCresol';
@@ -28,11 +30,12 @@ const TOM_TERMOMETRO: Record<string, TomSelo> = {
   negativo: 'negativo',
 };
 
-export function Kpis() {
+export function Kpis({ abertura }: { abertura?: Preco | null }) {
   const { radar, edicoes, config } = useRadar();
   const abrir = useAbrirHistorico();
   const radares = useMemo(() => edicoes.map((e) => e.radar), [edicoes]);
-  const kpis = [...radar.cotacoes, ...radar.agro].filter((c) => c.kpi);
+  // O ativo da Abertura não se repete nos cartões.
+  const kpis = [...radar.cotacoes, ...radar.agro].filter((c) => c.kpi && c.id !== abertura?.id);
   if (!kpis.length) return null;
   return (
     <section className="kpis" aria-label="Indicadores principais">
@@ -44,6 +47,7 @@ export function Kpis() {
           edicaoData={radar.edicao.data}
           limites={config.limites}
           onAbrir={abrir}
+          refAbertura={abertura?.data_ref}
         />
       ))}
     </section>
@@ -102,10 +106,24 @@ function PainelLeituras() {
     .filter((e): e is [string, string] => !!e[1])
     .map(([chave, texto]) => ({ chave, texto, ...(LEITURAS[chave] ?? { rotulo: humanizar(chave), aba: 'hoje' }) }));
   const noCampo = radar.clima?.no_campo;
-  if (!radar.leitura_do_dia && !secoes.length && !noCampo) return null;
+  const t = radar.termometro;
+  const origemTermo = origemTexto(vista.doDia, (r) => r.termometro?.texto);
+  const termoManha = manha.termometro;
+  if (!t && !radar.leitura_do_dia && !secoes.length && !noCampo) return null;
   return (
     <section className="painel-leituras" aria-labelledby="titulo-leituras">
       <h2 id="titulo-leituras">Leituras do dia</h2>
+      {t && (
+        <div className="termometro" aria-label="Termômetro do dia">
+          <div className="termometro-topo">
+            <h3>Termômetro</h3>
+            {t.tom && <Selo tom={TOM_TERMOMETRO[t.tom.toLowerCase()] ?? 'neutro'}>{t.tom}</Selo>}
+          </div>
+          <Atualizado origem={origemTermo}>{termoManha && <p>{termoManha.texto}</p>}</Atualizado>
+          <p>{t.texto}</p>
+          {radar.edicao.referencia_mercado && <p className="mudo pequeno">Referência: {radar.edicao.referencia_mercado}</p>}
+        </div>
+      )}
       <Atualizado origem={origem ?? origemSecoes}>
         {manha.leitura_do_dia && <p className="leitura-principal">{manha.leitura_do_dia}</p>}
         {Object.entries(manha.leituras_secao ?? {}).map(([k, v]) =>
@@ -225,38 +243,27 @@ function Limitacoes() {
 }
 
 export function Hoje() {
-  const { radar, config, vista } = useRadar();
+  const { radar, config } = useRadar();
   const alertas = useMemo(() => calcularAlertas(radar, config.limites), [radar, config.limites]);
-  const t = radar.termometro;
-  const origemTermo = origemTexto(vista.doDia, (r) => r.termometro?.texto);
-  const termoManha = vista.doDia[0]!.radar.termometro;
+  const abertura = escolherAbertura(radar, config.numeroAbertura);
 
   return (
-    <div className="tela">
+    <div className="tela tela-hoje">
+      <Abertura radar={radar} item={abertura} />
+
+      <Kpis abertura={abertura} />
+
       {radar.edicao.exemplo && (
         <p className="aviso-exemplo" role="note">
           Edição de exemplo: notícias e números fictícios, só para demonstração.
         </p>
       )}
-      {t && (
-        <section className="termometro" aria-label="Termômetro do dia">
-          <div className="termometro-topo">
-            <h2>Termômetro</h2>
-            {t.tom && <Selo tom={TOM_TERMOMETRO[t.tom.toLowerCase()] ?? 'neutro'}>{t.tom}</Selo>}
-          </div>
-          <Atualizado origem={origemTermo}>{termoManha && <p>{termoManha.texto}</p>}</Atualizado>
-          <p>{t.texto}</p>
-          {radar.edicao.referencia_mercado && <p className="mudo pequeno">Referência: {radar.edicao.referencia_mercado}</p>}
-        </section>
-      )}
+
+      <FaixaAlertas alertas={alertas} />
 
       <PainelLeituras />
 
       <CartaoVisaoCresol />
-
-      <FaixaAlertas alertas={alertas} />
-
-      <Kpis />
 
       <NoticiasDoDia />
 

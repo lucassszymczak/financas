@@ -30,6 +30,8 @@ export type SerieGrafico = {
 };
 
 const CORES = ['--serie-1', '--serie-2', '--serie-3'];
+/** Eixos no tamanho de rótulo da escala (13 px), na fonte dos números. */
+const FONTE_EIXO = '13px "Source Sans 3", "Helvetica Neue", Arial, sans-serif';
 
 function cor(variavel: string, el: HTMLElement): string {
   return getComputedStyle(el).getPropertyValue(variavel).trim() || '#888';
@@ -156,6 +158,7 @@ export function Grafico({
       axes: [
         {
           stroke: texto,
+          font: FONTE_EIXO,
           grid: { stroke: grade, width: 1 },
           ticks: { stroke: grade },
           // Só marcas em dias inteiros (os dados são diários).
@@ -165,6 +168,7 @@ export function Grafico({
         },
         {
           stroke: texto,
+          font: FONTE_EIXO,
           grid: { stroke: grade, width: 1 },
           ticks: { stroke: grade },
           // Largura do eixo conforme o maior rótulo (números grandes não ficam cortados).

@@ -149,11 +149,21 @@
   --fonte-ui: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;
   --fonte-titulo: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --fonte-codigo: 'Source Sans 3', 'Helvetica Neue', Arial, system-ui, sans-serif;
-  /* label/caption 12 · table 13 · body 15 · 16 · title 20 · display 32 (nada abaixo de 12px) */
-  --t-xs: 12px;
-  --t-sm: 13px;
-  --t-md: 15px;
-  --t-lg: 16px;
-  --t-xl: 20px;
-  --t-2xl: 32px;
+  /* Escala de fonte de telas: só 4 tamanhos, cada um com sua altura de linha.
+     A hierarquia entre textos do mesmo tamanho vem de peso, cor e espaço. */
+  --t-numero: 72px; /* o número da tela: no máximo um por tela */
+  --a-numero: 72px;
+  --t-titulo: 28px; /* título de página, frase do dia, valor dos indicadores */
+  --a-titulo: 32px;
+  --t-texto: 16px; /* texto, botões, campos, listas, título de cartão (600) */
+  --a-texto: 24px;
+  --t-rotulo: 13px; /* rótulos, datas, fontes, selos, eixos, tabelas */
+  --a-rotulo: 16px;
+  /* Grade de 8 pontos: padding, margin e gap usam só estes valores ou 0. */
+  --e-1: 8px;
+  --e-2: 16px;
+  --e-3: 24px;
+  --e-4: 32px;
+  --e-6: 48px;
+  --e-8: 64px;
 }

@@ -14,12 +14,15 @@ export function KpiCard({
   edicaoData,
   limites,
   onAbrir,
+  refAbertura,
 }: {
   item: Preco;
   serie: Ponto[];
   edicaoData: string;
   limites: Limite[];
   onAbrir?: (id: string) => void;
+  /** Data de referência da Abertura: a do cartão só aparece quando for diferente. */
+  refAbertura?: string | null;
 }) {
   const cruzados = limitesCruzados(item, limites);
   return (
@@ -35,11 +38,13 @@ export function KpiCard({
       </span>
       <ValorKpi valor={item.valor} unidade={item.unidade} />
       <span className="kpi-linha">
-        <Variacao item={item} grande />
-        <Sparkline pontos={serie} unidade={item.unidade} />
+        <Variacao item={item} />
+        {serie.length >= 2 && <Sparkline pontos={serie} unidade={item.unidade} />}
       </span>
       <span className="kpi-rodape">
-        <span className="mudo">{item.periodo ? `semana ${item.periodo}` : `ref. ${diaMes(item.data_ref)}`}</span>
+        {(item.periodo || item.data_ref !== refAbertura) && (
+          <span className="mudo">{item.periodo ? `semana ${item.periodo}` : `ref. ${diaMes(item.data_ref)}`}</span>
+        )}
         <SeloOrigem item={item} />
         <SeloAntigo item={item} edicaoData={edicaoData} />
         {cruzados.map((l) => (
